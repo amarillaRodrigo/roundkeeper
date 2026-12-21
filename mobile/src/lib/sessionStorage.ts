@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { parseSessionSnapshot, serializeSessionSnapshot } from "./sessionSnapshot";
 import type { SessionSnapshot } from "./sessionSnapshot";
-import type { BoxingSessionState, WeightsSessionState } from "./session";
+import type { StrengthSessionState, TimedSessionState } from "./session";
 
 const ACTIVE_SESSION_KEY = "roundkeeper.active-session.v1";
 
@@ -18,16 +18,16 @@ export async function loadSessionSnapshot(): Promise<SessionSnapshot | null> {
 }
 
 export async function saveSessionSnapshot(
-  boxingSession: BoxingSessionState | null,
-  weightsSession: WeightsSessionState | null,
+  timedSession: TimedSessionState | null,
+  strengthSession: StrengthSessionState | null,
 ): Promise<void> {
-  if (!boxingSession && !weightsSession) {
+  if (!timedSession && !strengthSession) {
     await AsyncStorage.removeItem(ACTIVE_SESSION_KEY);
     return;
   }
 
   await AsyncStorage.setItem(
     ACTIVE_SESSION_KEY,
-    serializeSessionSnapshot(boxingSession, weightsSession),
+    serializeSessionSnapshot(timedSession, strengthSession),
   );
 }

@@ -1,8 +1,11 @@
+import type { PhaseGuide } from "./workoutTypes";
+
 export interface TimerPhase {
   kind: "work" | "rest";
   label: string;
   duration_seconds: number;
   round_number?: number | null;
+  guide?: PhaseGuide | null;
 }
 
 export type TimerProgress =

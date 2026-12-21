@@ -1,40 +1,19 @@
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  AppState,
-  Button,
-  PlatformColor,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Alert, AppState, Button, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { checkApi, getApiBaseUrl } from "./src/lib/api";
-import type { ApiCheckResult } from "./src/lib/api";
+import { CatalogScreen } from "./src/components/CatalogScreen";
+import type { CatalogState } from "./src/components/CatalogScreen";
+import { DayScreen } from "./src/components/DayScreen";
+import { StrengthSessionScreen } from "./src/components/StrengthSessionScreen";
+import { TimedSessionScreen } from "./src/components/TimedSessionScreen";
+import { colors, sharedStyles } from "./src/components/theme";
+import { getApiBaseUrl } from "./src/lib/api";
+import { fetchCatalog, fetchCatalogDay } from "./src/lib/catalog";
 import {
-  advanceBoxingSession,
-  advanceWeightsSession,
-  completeWeightSet,
-  endBoxingSession,
-  endWeightsSession,
-  getBoxingSessionProgress,
-  getWeightsRestProgress,
-  pauseBoxingSession,
-  pauseWeightsSession,
-  resumeBoxingSession,
-  resumeWeightsSession,
-  startBoxingSession,
-  startWeightsSession,
-} from "./src/lib/session";
-import type { BoxingSessionState, WeightsSessionState } from "./src/lib/session";
-import { loadSessionSnapshot, saveSessionSnapshot } from "./src/lib/sessionStorage";
-import {
-  buildBoxingNotificationSchedule,
-  buildWeightsRestNotification,
+  buildStrengthRestNotification,
+  buildTimedNotificationSchedule,
 } from "./src/lib/notificationSchedule";
 import {
   cancelWorkoutNotifications,
@@ -43,44 +22,83 @@ import {
   scheduleTestNotification,
   scheduleWorkoutNotifications,
 } from "./src/lib/notifications";
-
-type CheckState =
-  | { status: "idle" }
-  | { status: "loading" }
-  | { status: "success"; result: ApiCheckResult }
-  | { status: "error"; message: string };
+import {
+  advanceStrengthSession,
+  advanceTimedSession,
+  completeStrengthSet,
+  endStrengthSession,
+  endTimedSession,
+  getStrengthNextStep,
+  getStrengthRestProgress,
+  getTimedSessionProgress,
+  pauseStrengthSession,
+  pauseTimedSession,
+  resumeStrengthSession,
+  resumeTimedSession,
+  startStrengthSession,
+  startTimedSession,
+} from "./src/lib/session";
+import type { StrengthSessionState, TimedSessionState } from "./src/lib/session";
+import { loadSessionSnapshot, saveSessionSnapshot } from "./src/lib/sessionStorage";
+import type {
+  CatalogDay,
+  LinearSession,
+  StrengthBlock,
+} from "./src/lib/workoutTypes";
 
 type StorageState = "loading" | "ready" | "error";
 
-function formatSeconds(seconds: number): string {
-  const minutes = Math.floor(seconds / 60);
-  const remaining = seconds % 60;
-  return `${minutes}:${String(remaining).padStart(2, "0")}`;
-}
+type DayViewState =
+  | { status: "catalog" }
+  | { status: "loading"; dayId: string }
+  | { status: "loaded"; day: CatalogDay }
+  | { status: "error"; dayId: string; message: string };
 
 export default function App() {
-  const [checkState, setCheckState] = useState<CheckState>({ status: "idle" });
-  const [boxingSession, setBoxingSession] = useState<BoxingSessionState | null>(null);
-  const [weightsSession, setWeightsSession] = useState<WeightsSessionState | null>(null);
+  const [catalogState, setCatalogState] = useState<CatalogState>({ status: "loading" });
+  const [dayView, setDayView] = useState<DayViewState>({ status: "catalog" });
+  const [timedSession, setTimedSession] = useState<TimedSessionState | null>(null);
+  const [strengthSession, setStrengthSession] = useState<StrengthSessionState | null>(null);
   const [storageState, setStorageState] = useState<StorageState>("loading");
   const [notificationsAllowed, setNotificationsAllowed] = useState<boolean | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
-  const boxingProgress = boxingSession
-    ? getBoxingSessionProgress(boxingSession, nowMs)
+  const timedProgress = timedSession
+    ? getTimedSessionProgress(timedSession, nowMs)
     : null;
-  const weightsRestProgress = weightsSession?.status === "resting"
-    ? getWeightsRestProgress(weightsSession, nowMs)
+  const strengthRestProgress = strengthSession?.status === "resting"
+    ? getStrengthRestProgress(strengthSession, nowMs)
     : null;
-  const timerIsActive = boxingSession?.status === "running" || weightsSession?.status === "resting";
+  const timerIsActive =
+    timedSession?.status === "running" || strengthSession?.status === "resting";
+
+  const loadCatalog = async () => {
+    setCatalogState({ status: "loading" });
+    try {
+      const days = await fetchCatalog();
+      setCatalogState({ status: "success", days });
+    } catch (error) {
+      setCatalogState({
+        status: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Error desconocido al cargar el catálogo.",
+      });
+    }
+  };
+
+  useEffect(() => {
+    void loadCatalog();
+  }, []);
 
   useEffect(() => {
     let mounted = true;
     loadSessionSnapshot()
       .then((snapshot) => {
         if (!mounted) return;
-        setBoxingSession(snapshot?.boxingSession ?? null);
-        setWeightsSession(snapshot?.weightsSession ?? null);
+        setTimedSession(snapshot?.timedSession ?? null);
+        setStrengthSession(snapshot?.strengthSession ?? null);
         setStorageState("ready");
       })
       .catch((error: unknown) => {
@@ -101,11 +119,11 @@ export default function App() {
 
   useEffect(() => {
     if (storageState !== "ready") return;
-    saveSessionSnapshot(boxingSession, weightsSession).catch((error: unknown) => {
+    saveSessionSnapshot(timedSession, strengthSession).catch((error: unknown) => {
       console.warn("No se pudo guardar la sesión local:", error);
       setStorageState("error");
     });
-  }, [boxingSession, storageState, weightsSession]);
+  }, [strengthSession, storageState, timedSession]);
 
   useEffect(() => {
     if (!timerIsActive) return;
@@ -122,14 +140,18 @@ export default function App() {
   }, [timerIsActive]);
 
   useEffect(() => {
-    if (boxingSession?.status !== "running" || boxingProgress?.status !== "complete") return;
-    setBoxingSession((current) => current ? advanceBoxingSession(current, nowMs) : current);
-  }, [boxingProgress, boxingSession, nowMs]);
+    if (timedSession?.status !== "running" || timedProgress?.status !== "complete") return;
+    setTimedSession((current) => (current ? advanceTimedSession(current, nowMs) : current));
+  }, [nowMs, timedProgress, timedSession]);
 
   useEffect(() => {
-    if (weightsSession?.status !== "resting" || weightsRestProgress?.status !== "complete") return;
-    setWeightsSession((current) => current ? advanceWeightsSession(current, nowMs) : current);
-  }, [nowMs, weightsRestProgress, weightsSession]);
+    if (strengthSession?.status !== "resting" || strengthRestProgress?.status !== "complete") {
+      return;
+    }
+    setStrengthSession((current) =>
+      current ? advanceStrengthSession(current, nowMs) : current,
+    );
+  }, [nowMs, strengthRestProgress, strengthSession]);
 
   const ensureNotifications = async (): Promise<boolean> => {
     try {
@@ -163,294 +185,257 @@ export default function App() {
     }
   };
 
-  const runCheck = async () => {
-    setCheckState({ status: "loading" });
-    try {
-      const result = await checkApi();
-      setCheckState({ status: "success", result });
-    } catch (error) {
-      setCheckState({
-        status: "error",
-        message: error instanceof Error ? error.message : "Error desconocido.",
-      });
-    }
-  };
-
   const showNotificationSchedulingError = (error: unknown) => {
     console.warn("No se pudo programar el aviso local:", error);
     Alert.alert("Aviso no programado", "El temporizador seguirá funcionando en pantalla.");
   };
 
-  const startBoxing = async () => {
-    if (checkState.status !== "success" || storageState !== "ready") return;
+  const openDay = async (dayId: string) => {
+    setDayView({ status: "loading", dayId });
+    try {
+      const day = await fetchCatalogDay(dayId);
+      setDayView({ status: "loaded", day });
+    } catch (error) {
+      setDayView({
+        status: "error",
+        dayId,
+        message: error instanceof Error ? error.message : "No se pudo cargar el día.",
+      });
+    }
+  };
+
+  const startLinearBlock = async (linear: LinearSession) => {
+    if (dayView.status !== "loaded" || storageState !== "ready") return;
     const allowed = await ensureNotifications();
     const timestamp = Date.now();
-    const session = startBoxingSession(checkState.result.boxing.phases, timestamp);
+    const session = startTimedSession(
+      dayView.day.day_id,
+      `${dayView.day.day_id}-linear`,
+      `${dayView.day.day_name} · ${linear.title}`,
+      linear.phases,
+      timestamp,
+    );
     setNowMs(timestamp);
-    setWeightsSession(null);
-    setBoxingSession(session);
+    setStrengthSession(null);
+    setTimedSession(session);
 
     if (allowed) {
       try {
         await scheduleWorkoutNotifications(
-          buildBoxingNotificationSchedule(session.phases, session.startedAtMs),
+          buildTimedNotificationSchedule(session.phases, session.startedAtMs),
         );
       } catch (error) {
         showNotificationSchedulingError(error);
       }
+    } else {
+      cancelWorkoutNotifications().catch(showNotificationSchedulingError);
     }
   };
 
-  const startWeights = async () => {
-    if (checkState.status !== "success" || storageState !== "ready") return;
+  const startStrengthBlock = async (block: StrengthBlock) => {
+    if (dayView.status !== "loaded" || storageState !== "ready") return;
     const allowed = await ensureNotifications();
-    const session = startWeightsSession({
-      exercise_name: checkState.result.weights.exercise_name,
-      set_count: checkState.result.weights.set_count,
-      rest_duration_seconds: checkState.result.weights.rest_duration_seconds,
+    const session = startStrengthSession({
+      dayId: dayView.day.day_id,
+      blockId: block.block_id,
+      title: block.title,
+      exercises: block.exercises.map((exercise) => ({
+        exercise_id: exercise.exercise_id,
+        name: exercise.name,
+        description: exercise.description,
+        set_count: exercise.set_count,
+        prescription: exercise.prescription,
+        target_reps: exercise.target_reps,
+        tempo: exercise.tempo,
+        rest_duration_seconds: exercise.rest_duration_seconds,
+        rest_note: exercise.rest_note,
+        note: exercise.note,
+      })),
     });
     setNowMs(Date.now());
-    setBoxingSession(null);
-    setWeightsSession(session);
-    if (!allowed) await cancelWorkoutNotifications();
+    setTimedSession(null);
+    setStrengthSession(session);
+    if (!allowed) {
+      cancelWorkoutNotifications().catch(showNotificationSchedulingError);
+    }
   };
 
-  const pauseBoxing = () => {
+  const pauseTimed = () => {
     const timestamp = Date.now();
     setNowMs(timestamp);
-    setBoxingSession((current) => current ? pauseBoxingSession(current, timestamp) : current);
+    setTimedSession((current) => (current ? pauseTimedSession(current, timestamp) : current));
     cancelWorkoutNotifications().catch(showNotificationSchedulingError);
   };
 
-  const resumeBoxing = () => {
-    if (!boxingSession || boxingSession.status !== "paused") return;
+  const resumeTimed = () => {
+    if (!timedSession || timedSession.status !== "paused") return;
     const timestamp = Date.now();
-    const session = resumeBoxingSession(boxingSession, timestamp);
+    const session = resumeTimedSession(timedSession, timestamp);
     setNowMs(timestamp);
-    setBoxingSession(session);
+    setTimedSession(session);
     if (notificationsAllowed) {
-      scheduleWorkoutNotifications(buildBoxingNotificationSchedule(session.phases, session.startedAtMs))
-        .catch(showNotificationSchedulingError);
+      scheduleWorkoutNotifications(
+        buildTimedNotificationSchedule(session.phases, session.startedAtMs),
+      ).catch(showNotificationSchedulingError);
+    }
+  };
+
+  const endTimed = () => {
+    setTimedSession((current) => (current ? endTimedSession(current) : current));
+    cancelWorkoutNotifications().catch(showNotificationSchedulingError);
+  };
+
+  const scheduleStrengthRest = async (session: StrengthSessionState) => {
+    if (session.status !== "resting") return;
+    const allowed = notificationsAllowed ?? (await ensureNotifications());
+    if (!allowed) return;
+    const nextStep = getStrengthNextStep(session);
+    if (!nextStep) return;
+    try {
+      await scheduleWorkoutNotifications([
+        buildStrengthRestNotification(
+          session.restStartedAtMs,
+          session.restDurationSeconds,
+          nextStep,
+        ),
+      ]);
+    } catch (error) {
+      showNotificationSchedulingError(error);
     }
   };
 
   const completeSet = async () => {
-    if (!weightsSession || weightsSession.status !== "working-set") return;
+    if (!strengthSession || strengthSession.status !== "working-set") return;
     const timestamp = Date.now();
-    const session = completeWeightSet(weightsSession, timestamp);
+    const session = completeStrengthSet(strengthSession, timestamp);
     setNowMs(timestamp);
-    setWeightsSession(session);
+    setStrengthSession(session);
 
     if (session.status === "resting") {
-      const allowed = notificationsAllowed ?? await ensureNotifications();
-      if (!allowed) return;
-
-      const alert = buildWeightsRestNotification(
-        session.restStartedAtMs,
-        session.plan.rest_duration_seconds,
-        session.completedSets,
-        session.plan.set_count,
-      );
-      try {
-        await scheduleWorkoutNotifications([alert]);
-      } catch (error) {
-        showNotificationSchedulingError(error);
-      }
+      await scheduleStrengthRest(session);
+    } else if (session.status === "complete") {
+      cancelWorkoutNotifications().catch(showNotificationSchedulingError);
     }
   };
 
-  const pauseWeights = () => {
+  const pauseStrength = () => {
     const timestamp = Date.now();
     setNowMs(timestamp);
-    setWeightsSession((current) => current ? pauseWeightsSession(current, timestamp) : current);
+    setStrengthSession((current) =>
+      current ? pauseStrengthSession(current, timestamp) : current,
+    );
     cancelWorkoutNotifications().catch(showNotificationSchedulingError);
   };
 
-  const resumeWeights = () => {
-    if (!weightsSession || weightsSession.status !== "paused") return;
+  const resumeStrength = () => {
+    if (!strengthSession || strengthSession.status !== "paused") return;
     const timestamp = Date.now();
-    const session = resumeWeightsSession(weightsSession, timestamp);
+    const session = resumeStrengthSession(strengthSession, timestamp);
     setNowMs(timestamp);
-    setWeightsSession(session);
-    if (notificationsAllowed && session.status === "resting") {
-      const alert = buildWeightsRestNotification(
-        session.restStartedAtMs,
-        session.plan.rest_duration_seconds,
-        session.completedSets,
-        session.plan.set_count,
-      );
-      scheduleWorkoutNotifications([alert]).catch(showNotificationSchedulingError);
+    setStrengthSession(session);
+    if (session.status === "resting") {
+      void scheduleStrengthRest(session);
     }
   };
 
-  const endBoxing = () => {
-    setBoxingSession((current) => current ? endBoxingSession(current) : current);
+  const endStrength = () => {
+    setStrengthSession((current) => (current ? endStrengthSession(current) : current));
     cancelWorkoutNotifications().catch(showNotificationSchedulingError);
   };
 
-  const endWeights = () => {
-    setWeightsSession((current) => current ? endWeightsSession(current) : current);
+  const leaveSession = () => {
+    const dayId = timedSession?.dayId ?? strengthSession?.plan.dayId ?? null;
+    setTimedSession(null);
+    setStrengthSession(null);
     cancelWorkoutNotifications().catch(showNotificationSchedulingError);
+    if (dayId) {
+      void openDay(dayId);
+    } else {
+      setDayView({ status: "catalog" });
+    }
   };
+
+  let content;
+  if (timedSession) {
+    const progress =
+      timedProgress ??
+      ({
+        status: "complete",
+        phaseIndex: null,
+        phase: null,
+        remainingSeconds: 0,
+        phaseEndsAtMs: null,
+      } as const);
+    content = (
+      <TimedSessionScreen
+        session={timedSession}
+        progress={progress}
+        onPause={pauseTimed}
+        onResume={resumeTimed}
+        onEnd={endTimed}
+        onBack={leaveSession}
+      />
+    );
+  } else if (strengthSession) {
+    content = (
+      <StrengthSessionScreen
+        session={strengthSession}
+        restProgress={strengthRestProgress}
+        onCompleteSet={completeSet}
+        onPause={pauseStrength}
+        onResume={resumeStrength}
+        onEnd={endStrength}
+        onBack={leaveSession}
+      />
+    );
+  } else if (dayView.status === "loading") {
+    content = (
+      <View style={styles.messageScreen}>
+        <ActivityIndicator accessibilityLabel="Cargando día" />
+        <Text style={sharedStyles.secondary}>Cargando día…</Text>
+        <Button title="Volver al catálogo" onPress={() => setDayView({ status: "catalog" })} />
+      </View>
+    );
+  } else if (dayView.status === "error") {
+    const failedDayId = dayView.dayId;
+    content = (
+      <View style={styles.messageScreen}>
+        <Text selectable style={sharedStyles.error}>
+          {dayView.message}
+        </Text>
+        <Button title="Reintentar" onPress={() => void openDay(failedDayId)} />
+        <Button title="Volver al catálogo" onPress={() => setDayView({ status: "catalog" })} />
+      </View>
+    );
+  } else if (dayView.status === "loaded") {
+    content = (
+      <DayScreen
+        day={dayView.day}
+        storageStatus={storageState}
+        onBack={() => setDayView({ status: "catalog" })}
+        onStartTimed={startLinearBlock}
+        onStartStrength={startStrengthBlock}
+      />
+    );
+  } else {
+    content = (
+      <CatalogScreen
+        catalogState={catalogState}
+        apiBaseUrl={getApiBaseUrl()}
+        notificationsAllowed={notificationsAllowed}
+        storageLoading={storageState === "loading"}
+        storageError={storageState === "error"}
+        onRetry={() => void loadCatalog()}
+        onSelectDay={(dayId) => void openDay(dayId)}
+        onTestNotification={testLocalNotification}
+      />
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="auto" />
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Roundkeeper</Text>
-        <Text style={styles.subtitle}>Prototipo de sesión y temporizador</Text>
-
-        {storageState === "loading" && (
-          <Text style={styles.secondary}>Restaurando sesión local…</Text>
-        )}
-        {storageState === "error" && (
-          <Text style={styles.error}>No se pudo leer o guardar la sesión local.</Text>
-        )}
-
-        <View style={styles.section}>
-          <Text style={styles.label}>API local</Text>
-          <Text selectable style={styles.body}>
-            {getApiBaseUrl() || "EXPO_PUBLIC_API_URL no configurada"}
-          </Text>
-          {checkState.status === "loading" ? (
-            <ActivityIndicator accessibilityLabel="Consultando la API" />
-          ) : (
-            <Button title="Probar conexión" onPress={runCheck} />
-          )}
-          {checkState.status === "success" && (
-            <Text style={styles.success}>Conexión correcta</Text>
-          )}
-          {checkState.status === "error" && (
-            <Text selectable style={styles.error}>{checkState.message}</Text>
-          )}
-          <Button title="Probar aviso local (5 s)" onPress={testLocalNotification} />
-        </View>
-
-        {checkState.status === "success" && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Planes piloto V5</Text>
-            <Text style={styles.body}>
-              Boxeo: {checkState.result.boxing.rounds} rounds ·{" "}
-              {checkState.result.boxing.work_duration_seconds}s trabajo /{" "}
-              {checkState.result.boxing.rest_duration_seconds}s descanso
-            </Text>
-            <Button
-              title="Iniciar prueba de boxeo"
-              onPress={startBoxing}
-              disabled={boxingSession !== null || weightsSession !== null || storageState !== "ready"}
-            />
-            <Text style={styles.body}>
-              Pesas: {checkState.result.weights.exercise_name} ·{" "}
-              {checkState.result.weights.set_count} series · descanso{" "}
-              {checkState.result.weights.rest_duration_seconds}s
-            </Text>
-            <Button
-              title="Iniciar prueba de pesas"
-              onPress={startWeights}
-              disabled={boxingSession !== null || weightsSession !== null || storageState !== "ready"}
-            />
-          </View>
-        )}
-
-        {boxingSession && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Sesión de boxeo</Text>
-            {boxingSession.status === "running" && boxingProgress?.status === "running" && (
-              <>
-                <Text style={styles.timer}>{formatSeconds(boxingProgress.remainingSeconds)}</Text>
-                <Text style={styles.body}>{boxingProgress.phase.label}</Text>
-                <Button
-                  title="Pausar"
-                  onPress={pauseBoxing}
-                />
-              </>
-            )}
-            {boxingSession.status === "paused" && (
-              <>
-                <Text style={styles.body}>
-                  Pausado · {boxingSession.pausedProgress.phase?.label ?? "Sesión"}
-                </Text>
-                <Text style={styles.timer}>{formatSeconds(boxingSession.pausedProgress.remainingSeconds)}</Text>
-                <Button
-                  title="Reanudar"
-                  onPress={resumeBoxing}
-                />
-              </>
-            )}
-            {boxingSession.status === "complete" && (
-              <Text style={styles.success}>Rounds completados</Text>
-            )}
-            {boxingSession.status === "ended" && (
-              <Text style={styles.secondary}>Sesión finalizada</Text>
-            )}
-            {(boxingSession.status === "running" || boxingSession.status === "paused") ? (
-              <Button
-                title="Terminar sesión"
-                color={PlatformColor("systemRed")}
-                onPress={endBoxing}
-              />
-            ) : (
-              <Button title="Volver a planes" onPress={() => setBoxingSession(null)} />
-            )}
-          </View>
-        )}
-
-        {weightsSession && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Sesión de pesas</Text>
-            {weightsSession.status === "working-set" && (
-              <>
-                <Text style={styles.body}>
-                  Serie {weightsSession.completedSets + 1} de {weightsSession.plan.set_count}
-                </Text>
-                <Button
-                  title="Marcar serie completada"
-                  onPress={completeSet}
-                />
-              </>
-            )}
-            {weightsSession.status === "resting" && weightsRestProgress?.status === "running" && (
-              <>
-                <Text style={styles.body}>Descanso</Text>
-                <Text style={styles.timer}>{formatSeconds(weightsRestProgress.remainingSeconds)}</Text>
-                <Button
-                  title="Pausar descanso"
-                  onPress={pauseWeights}
-                />
-              </>
-            )}
-            {weightsSession.status === "paused" && (
-              <>
-                <Text style={styles.body}>
-                  {weightsSession.resumeStatus === "resting" ? "Descanso pausado" : "Sesión pausada"}
-                </Text>
-                {weightsSession.resumeStatus === "resting" && (
-                  <Text style={styles.timer}>{formatSeconds(Math.ceil(weightsSession.remainingRestMs / 1_000))}</Text>
-                )}
-                <Button
-                  title="Reanudar"
-                  onPress={resumeWeights}
-                />
-              </>
-            )}
-            {weightsSession.status === "complete" && (
-              <Text style={styles.success}>Series completadas</Text>
-            )}
-            {weightsSession.status === "ended" && (
-              <Text style={styles.secondary}>Sesión finalizada</Text>
-            )}
-            {(weightsSession.status === "working-set" || weightsSession.status === "resting" || weightsSession.status === "paused") ? (
-              <Button
-                title="Terminar sesión"
-                color={PlatformColor("systemRed")}
-                onPress={endWeights}
-              />
-            ) : (
-              <Button title="Volver a planes" onPress={() => setWeightsSession(null)} />
-            )}
-          </View>
-        )}
-      </ScrollView>
+      {content}
     </SafeAreaView>
   );
 }
@@ -458,63 +443,12 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: PlatformColor("systemBackground"),
+    backgroundColor: colors.background,
   },
-  content: {
+  messageScreen: {
+    flex: 1,
     paddingHorizontal: 24,
     paddingVertical: 28,
-    gap: 20,
-  },
-  title: {
-    color: PlatformColor("label"),
-    fontSize: 34,
-    fontWeight: "700",
-  },
-  subtitle: {
-    color: PlatformColor("secondaryLabel"),
-    fontSize: 17,
-  },
-  section: {
-    gap: 12,
-    paddingTop: 16,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: PlatformColor("separator"),
-  },
-  sectionTitle: {
-    color: PlatformColor("label"),
-    fontSize: 20,
-    fontWeight: "600",
-  },
-  label: {
-    color: PlatformColor("secondaryLabel"),
-    fontSize: 13,
-    fontWeight: "600",
-    textTransform: "uppercase",
-  },
-  body: {
-    color: PlatformColor("label"),
-    fontSize: 16,
-    lineHeight: 23,
-  },
-  secondary: {
-    color: PlatformColor("secondaryLabel"),
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  timer: {
-    color: PlatformColor("label"),
-    fontSize: 48,
-    fontVariant: ["tabular-nums"],
-    fontWeight: "700",
-  },
-  success: {
-    color: PlatformColor("systemGreen"),
-    fontSize: 17,
-    fontWeight: "600",
-  },
-  error: {
-    color: PlatformColor("systemRed"),
-    fontSize: 15,
-    lineHeight: 21,
+    gap: 16,
   },
 });

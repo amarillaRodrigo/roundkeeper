@@ -21,7 +21,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test:timer": "tsc --ignoreConfig --target es2022 --module commonjs --outDir .test-build src/lib/timer.ts src/lib/session.ts src/lib/sessionSnapshot.ts src/lib/notificationSchedule.ts && node --test scripts/timer.test.mjs scripts/session.test.mjs scripts/sessionSnapshot.test.mjs scripts/notificationSchedule.test.mjs"
+    "test:timer": "tsc --ignoreConfig --target es2022 --module commonjs --outDir .test-build src/lib/workoutTypes.ts src/lib/timer.ts src/lib/session.ts src/lib/sessionSnapshot.ts src/lib/notificationSchedule.ts && node --test scripts/timer.test.mjs scripts/session.test.mjs scripts/sessionSnapshot.test.mjs scripts/notificationSchedule.test.mjs"
   },
   "private": true
 }

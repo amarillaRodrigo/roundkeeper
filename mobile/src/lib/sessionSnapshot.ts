@@ -1,19 +1,19 @@
-import type { BoxingSessionState, WeightsSessionState } from "./session";
+import type { StrengthSessionState, TimedSessionState } from "./session";
 
 export interface SessionSnapshot {
-  version: 1;
-  boxingSession: BoxingSessionState | null;
-  weightsSession: WeightsSessionState | null;
+  version: 2;
+  timedSession: TimedSessionState | null;
+  strengthSession: StrengthSessionState | null;
 }
 
 export function serializeSessionSnapshot(
-  boxingSession: BoxingSessionState | null,
-  weightsSession: WeightsSessionState | null,
+  timedSession: TimedSessionState | null,
+  strengthSession: StrengthSessionState | null,
 ): string {
   const snapshot: SessionSnapshot = {
-    version: 1,
-    boxingSession,
-    weightsSession,
+    version: 2,
+    timedSession,
+    strengthSession,
   };
   return JSON.stringify(snapshot);
 }
@@ -27,9 +27,9 @@ export function parseSessionSnapshot(value: string | null): SessionSnapshot | nu
 
     const candidate = parsed as Record<string, unknown>;
     if (
-      candidate.version !== 1 ||
-      !("boxingSession" in candidate) ||
-      !("weightsSession" in candidate)
+      candidate.version !== 2 ||
+      !("timedSession" in candidate) ||
+      !("strengthSession" in candidate)
     ) {
       return null;
     }

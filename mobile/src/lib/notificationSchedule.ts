@@ -1,3 +1,4 @@
+import type { StrengthNextStep } from "./session";
 import type { TimerPhase } from "./timer";
 
 export interface NotificationScheduleItem {
@@ -5,7 +6,7 @@ export interface NotificationScheduleItem {
   body: string;
 }
 
-export function buildBoxingNotificationSchedule(
+export function buildTimedNotificationSchedule(
   phases: TimerPhase[],
   startedAtMs: number,
 ): NotificationScheduleItem[] {
@@ -23,16 +24,15 @@ export function buildBoxingNotificationSchedule(
     const nextPhase = phases[index + 1];
     return {
       atMs: transitionAtMs,
-      body: nextPhase ? nextPhase.label : "Sesión de boxeo completada.",
+      body: nextPhase ? nextPhase.label : "Sesión completada.",
     };
   });
 }
 
-export function buildWeightsRestNotification(
+export function buildStrengthRestNotification(
   restStartedAtMs: number,
   restDurationSeconds: number,
-  completedSets: number,
-  totalSets: number,
+  nextStep: StrengthNextStep,
 ): NotificationScheduleItem {
   if (!Number.isFinite(restStartedAtMs)) {
     throw new Error("La hora de inicio del descanso debe ser válida.");
@@ -41,9 +41,8 @@ export function buildWeightsRestNotification(
     throw new Error("El descanso debe tener una duración positiva.");
   }
 
-  const nextSet = Math.min(completedSets + 1, totalSets);
   return {
     atMs: restStartedAtMs + restDurationSeconds * 1_000,
-    body: `Descanso terminado · serie ${nextSet} de ${totalSets}.`,
+    body: `Descanso terminado · ${nextStep.exerciseName} · serie ${nextStep.setNumber} de ${nextStep.setCount}.`,
   };
 }
