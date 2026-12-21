@@ -6,6 +6,7 @@ const require = createRequire(import.meta.url);
 const {
   buildStrengthRestNotification,
   buildTimedNotificationSchedule,
+  filterFutureNotifications,
 } = require("../.test-build/notificationSchedule.js");
 const {
   completeStrengthSet,
@@ -13,76 +14,193 @@ const {
   startStrengthSession,
 } = require("../.test-build/session.js");
 
-test("timed alerts line up with every phase boundary including segments", () => {
+function assertStrictlyIncreasing(alerts) {
+  const times = alerts.map((alert) => alert.atMs);
+  const sortedUnique = [...new Set(times)].sort((a, b) => a - b);
+  assert.deepEqual(times, sortedUnique, "los avisos deben estar ordenados y sin duplicados");
+}
+
+test("timed alerts include startup bell, round bells, segment changes and 10 s warnings", () => {
   const phases = [
-    { kind: "work", label: "Round 1 · Mangos", duration_seconds: 60 },
-    { kind: "work", label: "Round 1 · Sombra sin peso", duration_seconds: 120 },
-    { kind: "rest", label: "Descanso antes del Round 2", duration_seconds: 60 },
-    { kind: "work", label: "Round 2 · Mangos", duration_seconds: 60 },
-    { kind: "work", label: "Round 2 · Sombra sin peso", duration_seconds: 120 },
+    { kind: "work", label: "Round 1 · Mangos", duration_seconds: 60, round_number: 1 },
+    { kind: "work", label: "Round 1 · Sombra sin peso", duration_seconds: 120, round_number: 1 },
+    { kind: "rest", label: "Descanso antes del Round 2", duration_seconds: 60, round_number: 1 },
+    { kind: "work", label: "Round 2 · Mangos", duration_seconds: 60, round_number: 2 },
+    { kind: "work", label: "Round 2 · Sombra sin peso", duration_seconds: 120, round_number: 2 },
   ];
 
   const alerts = buildTimedNotificationSchedule(phases, 10_000);
 
-  assert.deepEqual(alerts.map((alert) => alert.atMs), [70_000, 190_000, 250_000, 310_000, 430_000]);
-  assert.deepEqual(alerts.map((alert) => alert.body), [
-    "Round 1 · Sombra sin peso",
-    "Descanso antes del Round 2",
-    "Round 2 · Mangos",
-    "Round 2 · Sombra sin peso",
-    "Sesión completada.",
-  ]);
+  assertStrictlyIncreasing(alerts);
+  assert.deepEqual(
+    alerts.map((alert) => ({ atMs: alert.atMs, sound: alert.sound, body: alert.body })),
+    [
+      { atMs: 11_000, sound: "bell", body: "Round 1 · Mangos" },
+      { atMs: 70_000, sound: "default", body: "Round 1 · Sombra sin peso" },
+      { atMs: 180_000, sound: "ten_seconds", body: "Quedan 10 segundos · Round 1" },
+      { atMs: 190_000, sound: "default", body: "Descanso antes del Round 2" },
+      { atMs: 250_000, sound: "bell", body: "Round 2 · Mangos" },
+      { atMs: 310_000, sound: "default", body: "Round 2 · Sombra sin peso" },
+      { atMs: 420_000, sound: "ten_seconds", body: "Quedan 10 segundos · Round 2" },
+      { atMs: 430_000, sound: "default", body: "Sesión completada." },
+    ],
+  );
 });
 
-test("circuit alerts fire on every station change and round rest", () => {
+test("circuit rounds warn once before the last station and ring the bell on round starts", () => {
   const phases = [
-    { kind: "work", label: "Round 1 · Estación 1", duration_seconds: 45 },
-    { kind: "work", label: "Round 1 · Estación 2", duration_seconds: 45 },
-    { kind: "rest", label: "Descanso antes del Round 2", duration_seconds: 60 },
-    { kind: "work", label: "Round 2 · Estación 1", duration_seconds: 45 },
-    { kind: "work", label: "Round 2 · Estación 2", duration_seconds: 45 },
+    { kind: "work", label: "Round 1 · Estación 1", duration_seconds: 45, round_number: 1 },
+    { kind: "work", label: "Round 1 · Estación 2", duration_seconds: 45, round_number: 1 },
+    { kind: "rest", label: "Descanso antes del Round 2", duration_seconds: 60, round_number: 1 },
+    { kind: "work", label: "Round 2 · Estación 1", duration_seconds: 45, round_number: 2 },
+    { kind: "work", label: "Round 2 · Estación 2", duration_seconds: 45, round_number: 2 },
   ];
 
   const alerts = buildTimedNotificationSchedule(phases, 0);
 
-  assert.equal(alerts.length, 5);
-  assert.deepEqual(alerts.map((alert) => alert.atMs), [45_000, 90_000, 150_000, 195_000, 240_000]);
-  assert.equal(alerts[2].body, "Round 2 · Estación 1");
-  assert.equal(alerts[4].body, "Sesión completada.");
+  assertStrictlyIncreasing(alerts);
+  assert.deepEqual(
+    alerts.map((alert) => ({ atMs: alert.atMs, sound: alert.sound, body: alert.body })),
+    [
+      { atMs: 1_000, sound: "bell", body: "Round 1 · Estación 1" },
+      { atMs: 45_000, sound: "default", body: "Round 1 · Estación 2" },
+      { atMs: 80_000, sound: "ten_seconds", body: "Quedan 10 segundos · Round 1" },
+      { atMs: 90_000, sound: "default", body: "Descanso antes del Round 2" },
+      { atMs: 150_000, sound: "bell", body: "Round 2 · Estación 1" },
+      { atMs: 195_000, sound: "default", body: "Round 2 · Estación 2" },
+      { atMs: 230_000, sound: "ten_seconds", body: "Quedan 10 segundos · Round 2" },
+      { atMs: 240_000, sound: "default", body: "Sesión completada." },
+    ],
+  );
 });
 
-test("linear session alerts include 60 s transitions between blocks and completion", () => {
+test("linear session transitions ring the bell and multi-segment rounds warn once", () => {
   const phases = [
-    { kind: "work", label: "Round 1 · Boxer Skip continuo", duration_seconds: 180 },
-    { kind: "rest", label: "Descanso antes del Round 2", duration_seconds: 60 },
-    { kind: "work", label: "Round 2 · March Step", duration_seconds: 180 },
-    { kind: "rest", label: "Transición · Preparar Double-End Bag", duration_seconds: 60 },
-    { kind: "work", label: "Round 1 · Jab de distancia y slips", duration_seconds: 180 },
-    { kind: "rest", label: "Transición · Preparar Sombra de alta frecuencia", duration_seconds: 60 },
-    { kind: "work", label: "Round 1 · Entrar y salir", duration_seconds: 120 },
+    { kind: "work", label: "Round 1 · Boxer Skip continuo", duration_seconds: 180, round_number: 1 },
+    { kind: "rest", label: "Descanso antes del Round 2", duration_seconds: 60, round_number: 1 },
+    { kind: "work", label: "Round 2 · March Step", duration_seconds: 180, round_number: 2 },
+    { kind: "rest", label: "Transición · Preparar Double-End Bag", duration_seconds: 60, round_number: null },
+    { kind: "work", label: "Round 1 · Jab de distancia y slips", duration_seconds: 180, round_number: 1 },
+    { kind: "rest", label: "Transición · Preparar Sombra de alta frecuencia", duration_seconds: 60, round_number: null },
+    { kind: "work", label: "Round 1 · Entrar y salir", duration_seconds: 120, round_number: 1 },
+    { kind: "work", label: "Round 1 · Iso-Stiffening", duration_seconds: 45, round_number: 1 },
+    { kind: "work", label: "Round 1 · Directos", duration_seconds: 15, round_number: 1 },
   ];
 
   const alerts = buildTimedNotificationSchedule(phases, 0);
 
-  assert.equal(alerts.length, 7);
-  assert.deepEqual(alerts.map((alert) => alert.atMs), [
-    180_000,
-    240_000,
-    420_000,
-    480_000,
-    660_000,
-    720_000,
-    840_000,
-  ]);
-  assert.deepEqual(alerts.map((alert) => alert.body), [
-    "Descanso antes del Round 2",
-    "Round 2 · March Step",
-    "Transición · Preparar Double-End Bag",
-    "Round 1 · Jab de distancia y slips",
-    "Transición · Preparar Sombra de alta frecuencia",
-    "Round 1 · Entrar y salir",
-    "Sesión completada.",
-  ]);
+  assertStrictlyIncreasing(alerts);
+  assert.deepEqual(
+    alerts.map((alert) => ({ atMs: alert.atMs, sound: alert.sound, body: alert.body })),
+    [
+      { atMs: 1_000, sound: "bell", body: "Round 1 · Boxer Skip continuo" },
+      { atMs: 170_000, sound: "ten_seconds", body: "Quedan 10 segundos · Round 1" },
+      { atMs: 180_000, sound: "default", body: "Descanso antes del Round 2" },
+      { atMs: 240_000, sound: "bell", body: "Round 2 · March Step" },
+      { atMs: 410_000, sound: "ten_seconds", body: "Quedan 10 segundos · Round 2" },
+      { atMs: 420_000, sound: "default", body: "Transición · Preparar Double-End Bag" },
+      { atMs: 480_000, sound: "bell", body: "Round 1 · Jab de distancia y slips" },
+      { atMs: 650_000, sound: "ten_seconds", body: "Quedan 10 segundos · Round 1" },
+      { atMs: 660_000, sound: "default", body: "Transición · Preparar Sombra de alta frecuencia" },
+      { atMs: 720_000, sound: "bell", body: "Round 1 · Entrar y salir" },
+      { atMs: 840_000, sound: "default", body: "Round 1 · Iso-Stiffening" },
+      { atMs: 885_000, sound: "default", body: "Round 1 · Directos" },
+      { atMs: 890_000, sound: "ten_seconds", body: "Quedan 10 segundos · Round 1" },
+      { atMs: 900_000, sound: "default", body: "Sesión completada." },
+    ],
+  );
+});
+
+test("10-second warning replaces a phase boundary at the same instant", () => {
+  const phases = [
+    { kind: "work", label: "Round 3 · Suaves 6/6", duration_seconds: 20, round_number: 3 },
+    { kind: "work", label: "Round 3 · Máxima velocidad 6/6", duration_seconds: 10, round_number: 3 },
+  ];
+
+  const alerts = buildTimedNotificationSchedule(phases, 0);
+
+  assertStrictlyIncreasing(alerts);
+  assert.deepEqual(
+    alerts.map((alert) => ({ atMs: alert.atMs, sound: alert.sound, body: alert.body })),
+    [
+      { atMs: 1_000, sound: "bell", body: "Round 3 · Suaves 6/6" },
+      { atMs: 20_000, sound: "ten_seconds", body: "Quedan 10 segundos · Round 3" },
+      { atMs: 30_000, sound: "default", body: "Sesión completada." },
+    ],
+  );
+});
+
+test("rounds of 10 seconds or less do not schedule a 10-second warning", () => {
+  const phases = [
+    { kind: "work", label: "Round 1 · Corto", duration_seconds: 10, round_number: 1 },
+    { kind: "rest", label: "Descanso", duration_seconds: 30 },
+    { kind: "work", label: "Round 2 · Cortísimo", duration_seconds: 8, round_number: 2 },
+  ];
+
+  const alerts = buildTimedNotificationSchedule(phases, 0);
+
+  assertStrictlyIncreasing(alerts);
+  assert.deepEqual(
+    alerts.map((alert) => ({ atMs: alert.atMs, sound: alert.sound, body: alert.body })),
+    [
+      { atMs: 1_000, sound: "bell", body: "Round 1 · Corto" },
+      { atMs: 10_000, sound: "default", body: "Descanso" },
+      { atMs: 40_000, sound: "bell", body: "Round 2 · Cortísimo" },
+      { atMs: 48_000, sound: "default", body: "Sesión completada." },
+    ],
+  );
+});
+
+test("round without a number uses the generic 10-second warning text", () => {
+  const phases = [{ kind: "work", label: "Trabajo", duration_seconds: 30 }];
+
+  const alerts = buildTimedNotificationSchedule(phases, 0);
+
+  assert.deepEqual(
+    alerts.map((alert) => ({ atMs: alert.atMs, sound: alert.sound, body: alert.body })),
+    [
+      { atMs: 1_000, sound: "bell", body: "Trabajo" },
+      { atMs: 20_000, sound: "ten_seconds", body: "Quedan 10 segundos" },
+      { atMs: 30_000, sound: "default", body: "Sesión completada." },
+    ],
+  );
+});
+
+test("future filter keeps or drops the 10-second warning after pause and resume", () => {
+  const phases = [
+    { kind: "work", label: "Round 1 · Mangos", duration_seconds: 60, round_number: 1 },
+    { kind: "work", label: "Round 1 · Sombra sin peso", duration_seconds: 120, round_number: 1 },
+    { kind: "rest", label: "Descanso antes del Round 2", duration_seconds: 60, round_number: 1 },
+    { kind: "work", label: "Round 2 · Mangos", duration_seconds: 60, round_number: 2 },
+    { kind: "work", label: "Round 2 · Sombra sin peso", duration_seconds: 120, round_number: 2 },
+  ];
+  const alerts = buildTimedNotificationSchedule(phases, 0);
+
+  const stillPending = filterFutureNotifications(alerts, 405_000);
+  assert.deepEqual(
+    stillPending.map((alert) => ({ atMs: alert.atMs, sound: alert.sound })),
+    [
+      { atMs: 410_000, sound: "ten_seconds" },
+      { atMs: 420_000, sound: "default" },
+    ],
+  );
+
+  const warningPassed = filterFutureNotifications(alerts, 415_000);
+  assert.deepEqual(
+    warningPassed.map((alert) => ({ atMs: alert.atMs, sound: alert.sound })),
+    [{ atMs: 420_000, sound: "default" }],
+  );
+});
+
+test("timed notification planning rejects invalid durations", () => {
+  assert.throws(
+    () =>
+      buildTimedNotificationSchedule(
+        [{ kind: "work", label: "Round 1 · Inválido", duration_seconds: 0, round_number: 1 }],
+        0,
+      ),
+    /duración positiva/,
+  );
 });
 
 test("strength rest alert points to the next set or exercise", () => {
@@ -125,6 +243,7 @@ test("strength rest alert points to the next set or exercise", () => {
   assert.deepEqual(firstAlert, {
     atMs: 95_000,
     body: "Descanso terminado · Ejercicio A · serie 2 de 2.",
+    sound: "default",
   });
 
   const secondSet = {
@@ -142,6 +261,7 @@ test("strength rest alert points to the next set or exercise", () => {
   assert.deepEqual(secondAlert, {
     atMs: 185_000,
     body: "Descanso terminado · Ejercicio B · serie 1 de 1.",
+    sound: "default",
   });
 });
 

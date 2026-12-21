@@ -7,9 +7,14 @@
       [
         "expo-notifications",
         {
-          "enableRemoteNotifications": false
+          "enableRemoteNotifications": false,
+          "sounds": [
+            "./assets/sounds/roundkeeper_bell.wav",
+            "./assets/sounds/roundkeeper_ten_seconds.wav"
+          ]
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "orientation": "portrait",
     "icon": "./assets/icon.png",

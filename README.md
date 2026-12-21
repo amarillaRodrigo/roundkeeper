@@ -4,10 +4,10 @@ Aplicación personal de entrenamiento para iPhone, basada en las rutinas V5 de p
 
 ## Estado
 
-Entrega actual: API de Python con el **catálogo completo V5** (lunes a domingo, por bloques) y la app Expo/React Native que permite elegir un día, ejecutar la **sesión lineal** (soga, Double-End, sombra y circuito encadenados con 60 s de transición entre bloques y avance automático sin marcar rounds) o los bloques de fuerza/core con series y descansos, ver la guía de cada round y recibir avisos locales con sonido. La Bici elíptica se muestra como bloque informativo, sin temporizador. La sesión activa se guarda localmente en el teléfono y se restaura al reabrir Expo Go.
+Entrega actual: API de Python con el **catálogo completo V5** (lunes a domingo, por bloques) y la app Expo/React Native que permite elegir un día, ejecutar la **sesión lineal** (soga, Double-End, sombra y circuito encadenados con 60 s de transición entre bloques y avance automático sin marcar rounds) o los bloques de fuerza/core con series y descansos, ver la guía de cada round y recibir avisos locales con sonido. La sesión lineal usa **sonidos propios** (campana de boxeo al inicio de cada round y matraca de madera al entrar en los últimos 10 segundos de cada round), experimentales en Expo Go y con caída al sonido del sistema. La Bici elíptica se muestra como bloque informativo, sin temporizador. La sesión activa se guarda localmente en el teléfono y se restaura al reabrir Expo Go.
 
 - Validado en iPhone 14: el piloto anterior (avisos locales, pantalla bloqueada, pausa/reanudación).
-- Pendiente de validación en iPhone 14: recorrido completo del catálogo V5 (tareas 6.1 y 6.2 de `v5-full-catalog`).
+- Pendiente de validación en iPhone 14: recorrido completo del catálogo V5 (tareas 6.1 y 6.2 de `v5-full-catalog`) y sonidos propios en Expo Go (tareas 4.2 a 4.4 de `notification-sounds`).
 - El diseño visual final se definirá por separado.
 
 ## Stack
@@ -124,13 +124,23 @@ Para generar el bundle de iOS:
 npx expo export --platform ios --output-dir dist
 ```
 
+Para regenerar los sonidos propios y comprobar el límite de avisos por día (con la API local encendida):
+
+```powershell
+Set-Location D:\programacion\roundkeeper\mobile
+python scripts/generate_alert_sounds.py
+npm run test:timer
+node scripts/check_notification_limits.mjs
+```
+
 ### Resultados de la última verificación
 
 - `docker compose run --rm api python -m pytest`: **36 passed**.
-- `npm run test:timer`: **22 tests passed** (temporizador, sesión cronometrada, sesión de fuerza, snapshot v2 y avisos, incluida la transición de 60 s entre bloques).
+- `npm run test:timer`: **27 tests passed** (temporizador, sesión cronometrada, sesión de fuerza, snapshot v2 y avisos, incluidas campana, matraca de 1 s, deduplicación y filtro de avisos vencidos).
+- `node scripts/check_notification_limits.mjs` (con la API local encendida): lunes 21, martes 50, miércoles 31, jueves 49 y viernes 24 avisos; todos dentro del límite (64; martes y jueves 50).
 - `npx tsc --noEmit`: sin errores.
-- `npx expo export --platform ios --output-dir dist`: bundle iOS generado correctamente.
-- `openspec validate --all --strict`: **2 passed, 0 failed**.
+- `npx expo export --platform ios --output-dir dist`: bundle iOS generado correctamente, con los dos audios WAV incluidos.
+- `openspec validate --all --strict`: **3 passed, 0 failed** (cambio `notification-sounds` y dos specs).
 
 ## Probar la app en iPhone (pantalla técnica temporal)
 
@@ -155,7 +165,7 @@ npx expo export --platform ios --output-dir dist
 ### Flujo en la app
 
 1. Al abrir, la app carga el catálogo desde la API. Si la API no responde, muestra el error y un botón **Reintentar**, y no permite iniciar sesiones.
-2. En la pantalla inicial también están la URL de la API local y el botón **Probar aviso local (5 s)**.
+2. En la pantalla inicial también están la URL de la API local, los botones **Probar campana (5 s)** y **Probar 10 s (5 s)** y el indicador **Sonidos propios disponibles** o **Usando sonido del sistema**.
 3. Elige un día para ver su detalle: foco, duración estimada, equipamiento y bloques. Sábado y domingo muestran el descanso total sin botón para iniciar.
 4. En el detalle del día:
    - **Sesión lineal**: un solo botón **Iniciar sesión lineal** abre todos los bloques cronometrados encadenados (soga, Double-End, sombra y circuito) con su guía de round, descansos, transiciones de 60 s, vista previa del siguiente round, pausa/reanudar y terminar. No hay que tocar nada entre rounds.
@@ -168,10 +178,31 @@ No hace falta publicar la app ni crear un proyecto en el dashboard de Expo.
 
 ### Avisos locales
 
-- La sesión lineal programa un aviso local por adelantado en cada límite de fase (trabajo, segmento, estación, descanso y transición de 60 s entre bloques). El máximo es de 39 avisos (martes y jueves), por debajo del límite de 64 notificaciones de iOS. El último aviso dice "Sesión completada.".
-- La sesión de fuerza programa un aviso al vencer cada descanso, indicando el siguiente ejercicio y la serie.
-- Al pausar se cancelan los avisos pendientes de Roundkeeper; al reanudar se reprograman solo los futuros. Al terminar o volver al día también se cancelan.
-- Los avisos usan `sound: "default"` y son locales: no hay push remoto, credenciales ni servicio externo.
+- La sesión lineal programa un aviso local por adelantado en cada límite de fase (trabajo, segmento, estación, descanso y transición de 60 s entre bloques) y añade:
+  - una **campana** al inicio de cada round: un aviso de arranque 1 s después de iniciar la sesión para el primer round y, en los rounds siguientes, el aviso del descanso o transición que los inicia. Los cambios de segmento o de estación dentro de un mismo round no usan campana;
+  - una **matraca de 10 segundos** (clapper de madera) 10 s antes de que termine cada round, una sola vez por round aunque tenga varios segmentos o estaciones (`Quedan 10 segundos · Round N`). El audio es una ráfaga corta de 1 s de clacks secos de madera que avisa el comienzo de la cuenta final; la campana o el aviso de fin de round suenan al terminar el round. Si coincide con un límite de fase, se conserva el aviso de 10 s y se omite el aviso duplicado; los rounds de 10 s o menos no llevan ese aviso.
+- El total de avisos por sesión lineal es: lunes 21, martes 50, miércoles 31, jueves 49 y viernes 24, por debajo del límite de 64 notificaciones de iOS. `node scripts/check_notification_limits.mjs` (con la API encendida y tras `npm run test:timer`) lo comprueba contra el catálogo real.
+- La sesión de fuerza programa un aviso al vencer cada descanso, indicando el siguiente ejercicio y la serie, con el sonido del sistema.
+- Al pausar se cancelan los avisos pendientes de Roundkeeper; al reanudar se reprograman solo los futuros (si el aviso de 10 s ya venció durante la pausa, se omite). Al terminar o volver al día también se cancelan.
+- Los avisos son locales: no hay push remoto, credenciales ni servicio externo.
+
+### Sonidos propios (experimental en Expo Go)
+
+- La app incluye dos audios WAV PCM de 16 bits, mono, 44,1 kHz, generados con `python scripts/generate_alert_sounds.py` (solo biblioteca estándar): `mobile/assets/sounds/roundkeeper_bell.wav` (campana de ring de 2,5 s) y `mobile/assets/sounds/roundkeeper_ten_seconds.wav` (matraca o clapper de madera de 1 s, con una ráfaga de clacks secos a unos 12 por segundo para avisar que quedan 10 segundos). Para cambiar el timbre se edita el script, se regeneran los WAV y se recarga la app; la copia instalada se actualiza si el tamaño del audio cambió.
+- Si se pausa la sesión justo cuando la matraca empieza a sonar, iOS no permite cortar el sonido de una notificación ya entregada: la ráfaga de 1 s puede terminar de sonar. Los avisos pendientes sí se cancelan al pausar.
+- Antes de programar avisos, la app copia los audios a `Library/Sounds` del contenedor de la app (en Expo Go, el contenedor de Expo Go) usando `expo-asset` y `expo-file-system`, y guarda el resultado. Si la copia falla o los audios no están disponibles, todos los avisos se programan con `sound: "default"` y la sesión sigue funcionando.
+- La pantalla de catálogo muestra **Sonidos propios disponibles** o **Usando sonido del sistema** y los botones **Probar campana (5 s)** y **Probar 10 s (5 s)** para validar el sonido con la app en segundo plano o la pantalla bloqueada.
+- En Expo Go esto es **experimental**: los sonidos propios no se incluyen en el bundle nativo y dependen de que iOS los resuelva desde `Library/Sounds`. `expo-notifications` puede registrar en consola que el sonido no está en el bundle principal; la app silencia solo ese mensaje porque no impide programar el aviso.
+- La alternativa oficial es un build nativo (EAS o Xcode): `app.json` ya declara los dos audios en el arreglo `sounds` del plugin `expo-notifications`, así que un build de desarrollo los incluye en el bundle sin cambios de código.
+- Para que el sonido sea audible, **Alert and system sounds** debe estar activado para Roundkeeper/Expo Go. Silencio o Focus pueden suprimir o atenuar el sonido; la app no los evade.
+
+### Resultado de los sonidos propios en iPhone 14 (Expo Go)
+
+Validado en iPhone 14 con Expo Go el 2026-12-21 y cerrado por el usuario tras ajustar la matraca:
+
+- Los sonidos propios funcionaron en Expo Go: la matraca de madera se escuchó en el iPhone con el audio propio (incluida la versión de 10 s, que sonó completa), así que iOS resolvió los archivos copiados a `Library/Sounds` en lugar de caer al sonido del sistema.
+- La matraca se ajustó tras escucharla en el iPhone: la primera alarma tipo bocina se descartó y se reemplazó por una matraca o clapper de madera; la duración pasó de 10 s a 1,5 s y quedó en **1 s** por pedido del usuario. El aviso sigue saliendo 10 s antes del final del round.
+- La campana y los botones de prueba se validaron en la misma sesión; el rediseño visual de la UI queda para la próxima etapa.
 
 ### Resultado de avisos locales en iPhone 14 (piloto)
 
@@ -203,10 +234,12 @@ roundkeeper/
 │   └── boxeo_v5_rondas.md   # Guías aclaradas de boxeo, soga y sombra
 ├── mobile/
 │   ├── App.tsx              # Navegación catálogo/día/sesión y avisos
+│   ├── app.json             # Plugin expo-notifications con los sonidos propios
+│   ├── assets/sounds/       # roundkeeper_bell.wav y roundkeeper_ten_seconds.wav
 │   ├── src/
 │   │   ├── components/      # Catálogo, día, guía de round y sesiones
-│   │   └── lib/             # API, catálogo, sesión, snapshot, avisos
-│   └── scripts/             # Pruebas de lógica temporal y de sesión
+│   │   └── lib/             # API, catálogo, sesión, snapshot, avisos y sonidos
+│   └── scripts/             # Pruebas de lógica, generador de WAV y límite de avisos
 ├── openspec/
 │   ├── specs/               # Especificaciones vigentes
 │   └── changes/             # Cambios activos y archivados
