@@ -50,6 +50,15 @@ La API queda disponible en `http://localhost:8000`. Puedes comprobar `/health` y
 
 Para detener el servidor, usa `Ctrl+C`. Para ejecutar en segundo plano, añade `-d` a `docker compose up`; luego puedes detenerlo con `docker compose down`.
 
+### Persistencia y acceso desde el iPhone
+
+- El servicio se llama `roundkeeper-api` y usa `restart: unless-stopped`: vuelve a arrancar solo cuando Docker Desktop inicia. Activa **Start Docker Desktop when you sign in** en Docker Desktop para que el contenedor esté disponible después de reiniciar la PC.
+- Para levantarlo por primera vez o tras cambiar dependencias o el `Dockerfile`, ejecuta `docker compose up -d --build`. Comprueba que sigue activo con `docker compose ps` y `http://localhost:8000/health`.
+- El contenedor monta `backend/` y ejecuta Uvicorn con `--reload`, así que los cambios de código Python se recargan sin reconstruir la imagen.
+- Desde el iPhone, la PC y el teléfono deben estar en la misma red Wi-Fi. Configura `mobile/.env.local` con la IPv4 privada de la PC (`http://<PC_LAN_IP>:8000`, nunca `localhost`). Si el router asigna otra IP por DHCP, actualiza `.env.local` y reinicia Expo.
+- Windows debe permitir TCP 8000 en la red privada. Las reglas **Roundkeeper API - LAN privada** del firewall de Windows y del firewall de Hyper-V/WSL deben estar habilitadas y limitadas a la subred local.
+- Para detener el contenedor manualmente usa `docker compose stop`; para volver a levantarlo, `docker compose up -d`.
+
 ## Catálogo V5
 
 La fuente de verdad es `ENTRENOS_V5.md` del proyecto `nutri`. Ese proyecto es **solo lectura**: Roundkeeper transcribe las rutinas y no modifica nada allí. Las descripciones aclaradas de soga, Double-End, sombra y circuito están en `docs/boxeo_v5_rondas.md`.
