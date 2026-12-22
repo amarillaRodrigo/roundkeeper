@@ -275,8 +275,14 @@ def test_linear_session_includes_all_timed_blocks_except_elliptical() -> None:
 
         assert session is not None
         assert session.block_ids == block_ids
+        assert session.preparation_duration_seconds == 60
         assert session.transition_duration_seconds == 60
         assert "elliptical" not in " ".join(session.block_ids)
+
+        assert session.phases[0].kind == "rest"
+        assert session.phases[0].label.startswith("Preparación · Preparar ")
+        assert session.phases[0].duration_seconds == 60
+        assert session.phases[0].guide is None
 
         transitions = [
             phase for phase in session.phases if phase.label.startswith("Transición · ")
@@ -295,13 +301,14 @@ def test_monday_linear_session_order_and_total_duration() -> None:
     session = monday.linear_session
     assert session is not None
 
-    assert session.phases[0].label == "Round 1 · Calibración y distancia"
+    assert session.phases[0].label == "Preparación · Preparar Double-End Bag"
+    assert session.phases[1].label == "Round 1 · Calibración y distancia"
     transition_index = next(
         index for index, phase in enumerate(session.phases) if phase.label.startswith("Transición")
     )
     assert session.phases[transition_index].label == "Transición · Preparar Sombra de contraste"
     assert session.phases[transition_index + 1].label == "Round 1 · Mangos (sin discos)"
-    assert sum(phase.duration_seconds for phase in session.phases) == 1380
+    assert sum(phase.duration_seconds for phase in session.phases) == 1440
 
 
 def test_tuesday_linear_session_ends_with_circuit_and_excludes_elliptical() -> None:
@@ -312,7 +319,7 @@ def test_tuesday_linear_session_ends_with_circuit_and_excludes_elliptical() -> N
 
     assert session.phases[-1].label == "Round 3 · Cabeceo elusivo y paso pendular"
     assert not any("HIIT" in phase.label or "Zona 2" in phase.label for phase in session.phases)
-    assert sum(phase.duration_seconds for phase in session.phases) == 2340
+    assert sum(phase.duration_seconds for phase in session.phases) == 2400
 
 
 def test_thursday_linear_session_order_and_duration() -> None:
@@ -322,11 +329,12 @@ def test_thursday_linear_session_order_and_duration() -> None:
     assert session is not None
 
     labels = [phase.label for phase in session.phases]
-    assert labels[0] == "Round 1 · Boxer Skip continuo"
+    assert labels[0] == "Preparación · Preparar Jump Rope"
+    assert labels[1] == "Round 1 · Boxer Skip continuo"
     assert "Transición · Preparar Double-End Bag: simulación de combate" in labels
     assert "Transición · Preparar Sombra de alta frecuencia + Isometría" in labels
     assert labels[-1] == "Round 3 · Directos"
-    assert sum(phase.duration_seconds for phase in session.phases) == 2580
+    assert sum(phase.duration_seconds for phase in session.phases) == 2640
 
 
 def test_all_guides_avoid_ambiguous_directions() -> None:

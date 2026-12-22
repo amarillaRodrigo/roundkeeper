@@ -70,7 +70,13 @@ def test_catalog_day_endpoint_returns_blocks_with_phases_and_guides() -> None:
 
     linear_session = payload["linear_session"]
     assert linear_session["block_ids"] == ["monday-double-end", "monday-shadow"]
+    assert linear_session["preparation_duration_seconds"] == 60
     assert linear_session["transition_duration_seconds"] == 60
+    preparation = linear_session["phases"][0]
+    assert preparation["kind"] == "rest"
+    assert preparation["label"] == "Preparación · Preparar Double-End Bag"
+    assert preparation["duration_seconds"] == 60
+    assert linear_session["phases"][1]["label"] == "Round 1 · Calibración y distancia"
     transitions = [
         phase for phase in linear_session["phases"] if phase["label"].startswith("Transición")
     ]
@@ -96,7 +102,8 @@ def test_tuesday_catalog_day_keeps_elliptical_out_of_linear_session() -> None:
         "tuesday-double-end",
         "tuesday-circuit",
     ]
-    assert len(linear_session["phases"]) == 39
+    assert len(linear_session["phases"]) == 40
+    assert linear_session["phases"][0]["label"] == "Preparación · Preparar Soga pliométrica"
 
 
 def test_rest_day_catalog_endpoint_has_no_linear_session() -> None:

@@ -107,6 +107,7 @@ export type CatalogBlock = TimedCatalogBlock | StrengthBlock;
 export interface LinearSession {
   title: string;
   summary: string;
+  preparation_duration_seconds: number;
   transition_duration_seconds: number;
   block_ids: string[];
   phases: CatalogPhase[];

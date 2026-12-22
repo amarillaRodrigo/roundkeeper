@@ -78,8 +78,8 @@ function LinearSessionCard({
       <Text style={sharedStyles.cardTitle}>{session.title}</Text>
       <Text style={sharedStyles.body}>{session.summary}</Text>
       <Text style={sharedStyles.secondary}>
-        Duración total: {formatSeconds(totalSeconds)} ·{" "}
-        {session.transition_duration_seconds} s de transición entre bloques
+        Duración total: {formatSeconds(totalSeconds)} · {session.preparation_duration_seconds} s
+        de preparación · {session.transition_duration_seconds} s de transición entre bloques
       </Text>
       <Text style={sharedStyles.secondary}>
         Los rounds, estaciones y transiciones avanzan solos; no hace falta tocar

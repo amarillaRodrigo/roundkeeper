@@ -4,7 +4,7 @@ Aplicación personal de entrenamiento para iPhone, basada en las rutinas V5 de p
 
 ## Estado
 
-Entrega actual: API de Python con el **catálogo completo V5** (lunes a domingo, por bloques) y la app Expo/React Native que permite elegir un día, ejecutar la **sesión lineal** (soga, Double-End, sombra y circuito encadenados con 60 s de transición entre bloques y avance automático sin marcar rounds) o los bloques de fuerza/core con series y descansos, ver la guía de cada round y recibir avisos locales con sonido. La sesión lineal usa **sonidos propios** (campana de boxeo al inicio de cada round y matraca de madera al entrar en los últimos 10 segundos de cada round), experimentales en Expo Go y con caída al sonido del sistema. La Bici elíptica se muestra como bloque informativo, sin temporizador. La sesión activa se guarda localmente en el teléfono y se restaura al reabrir Expo Go.
+Entrega actual: API de Python con el **catálogo completo V5** (lunes a domingo, por bloques) y la app Expo/React Native que permite elegir un día, ejecutar la **sesión lineal** (soga, Double-End, sombra y circuito encadenados, con 60 s de preparación antes del primer round, 60 s de transición entre bloques y avance automático sin marcar rounds) o los bloques de fuerza/core con series y descansos, ver la guía de cada round y recibir avisos locales con sonido. La sesión lineal usa **sonidos propios** (campana de boxeo al inicio de cada round y matraca de madera al entrar en los últimos 10 segundos de cada round), experimentales en Expo Go y con caída al sonido del sistema. La Bici elíptica se muestra como bloque informativo, sin temporizador. La sesión activa se guarda localmente en el teléfono y se restaura al reabrir Expo Go.
 
 - Validado en iPhone 14: el piloto anterior (avisos locales, pantalla bloqueada, pausa/reanudación).
 - Pendiente de validación en iPhone 14: recorrido completo del catálogo V5 (tareas 6.1 y 6.2 de `v5-full-catalog`) y sonidos propios en Expo Go (tareas 4.2 a 4.4 de `notification-sounds`).
@@ -57,6 +57,14 @@ Para detener el servidor, usa `Ctrl+C`. Para ejecutar en segundo plano, añade `
 - El contenedor monta `backend/` y ejecuta Uvicorn con `--reload`, así que los cambios de código Python se recargan sin reconstruir la imagen.
 - Desde el iPhone, la PC y el teléfono deben estar en la misma red Wi-Fi. Configura `mobile/.env.local` con la IPv4 privada de la PC (`http://<PC_LAN_IP>:8000`, nunca `localhost`). Si el router asigna otra IP por DHCP, actualiza `.env.local` y reinicia Expo.
 - Windows debe permitir TCP 8000 en la red privada. Las reglas **Roundkeeper API - LAN privada** del firewall de Windows y del firewall de Hyper-V/WSL deben estar habilitadas y limitadas a la subred local.
+- Con WSL en modo `networkingMode=mirrored` (Docker Desktop sobre WSL2), la regla de Windows no basta: el firewall de Hyper-V bloquea por defecto las conexiones entrantes a WSL. En una PowerShell **como administrador**, crea la regla específica de WSL (solo TCP 8000 desde la subred local y perfil privado):
+
+```powershell
+New-NetFirewallHyperVRule -Name "Roundkeeper API - WSL LAN privada" -DisplayName "Roundkeeper API - WSL LAN privada" -Direction Inbound -VMCreatorId "{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}" -Protocol TCP -LocalPorts 8000 -RemoteAddresses LocalSubnet -Profiles Private -Action Allow
+```
+
+- Para verificar que la regla quedó activa: `Get-NetFirewallHyperVRule -VMCreatorId "{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}" | Where-Object DisplayName -match "Roundkeeper"`.
+- Si el iPhone no conecta a Expo Go, revisa **Ajustes > Expo Go > Red local** (debe estar activado) y que Expo se haya iniciado con `npx expo start --lan --clear` en la misma red Wi-Fi.
 - Para detener el contenedor manualmente usa `docker compose stop`; para volver a levantarlo, `docker compose up -d`.
 
 ## Catálogo V5
@@ -91,7 +99,8 @@ Invoke-RestMethod http://localhost:8000/workouts/catalog/monday
 
 Los bloques cronometrados de soga, boxeo, sombra y circuito (todos los bloques `rounds` y `circuit` del día) se encadenan en orden en una sola **sesión lineal** con un único botón **Iniciar sesión lineal**:
 
-- Cada día expone `linear_session` en `GET /workouts/catalog/{day_id}` con `block_ids` (bloques incluidos) y `phases` (todas las fases en orden).
+- Cada día expone `linear_session` en `GET /workouts/catalog/{day_id}` con `preparation_duration_seconds`, `transition_duration_seconds`, `block_ids` (bloques incluidos) y `phases` (todas las fases en orden).
+- La sesión empieza con una fase de **Preparación · Preparar <primer bloque>** de **60 s** (`preparation_duration_seconds`), pensada para equiparte (por ejemplo, ponerte los guantes) antes del primer round. Muestra la vista previa del Round 1 y al vencer suena la campana que inicia el round. No se repite entre bloques.
 - Entre bloques consecutivos se inserta una fase de descanso de **60 s** con etiqueta `Transición · Preparar <siguiente bloque>`; en la app se muestra como "Transición" con la vista previa del primer round del bloque siguiente.
 - La sesión avanza sola de round, segmento, estación, descanso y bloque: no hay que marcar rounds como completados, pensado para entrenar con guantes o soga en las manos. Solo ofrece pausar, reanudar y terminar.
 - La Bici elíptica **no** forma parte de la sesión lineal: se muestra como tarjeta informativa con su estructura (10 ciclos de 30 s rápidos / 30 s suaves + 15 min de Zona 2 en el martes; 25 min de Zona 2 en el jueves) y sin botón de inicio.
@@ -145,7 +154,7 @@ node scripts/check_notification_limits.mjs
 ### Resultados de la última verificación
 
 - `docker compose run --rm api python -m pytest`: **36 passed**.
-- `npm run test:timer`: **27 tests passed** (temporizador, sesión cronometrada, sesión de fuerza, snapshot v2 y avisos, incluidas campana, matraca de 1 s, deduplicación y filtro de avisos vencidos).
+- `npm run test:timer`: **28 tests passed** (temporizador, sesión cronometrada, sesión de fuerza, snapshot v2 y avisos, incluidas campana al vencer la preparación, matraca de 1 s, deduplicación y filtro de avisos vencidos).
 - `node scripts/check_notification_limits.mjs` (con la API local encendida): lunes 21, martes 50, miércoles 31, jueves 49 y viernes 24 avisos; todos dentro del límite (64; martes y jueves 50).
 - `npx tsc --noEmit`: sin errores.
 - `npx expo export --platform ios --output-dir dist`: bundle iOS generado correctamente, con los dos audios WAV incluidos.
@@ -177,7 +186,7 @@ node scripts/check_notification_limits.mjs
 2. En la pantalla inicial también están la URL de la API local, los botones **Probar campana (5 s)** y **Probar 10 s (5 s)** y el indicador **Sonidos propios disponibles** o **Usando sonido del sistema**.
 3. Elige un día para ver su detalle: foco, duración estimada, equipamiento y bloques. Sábado y domingo muestran el descanso total sin botón para iniciar.
 4. En el detalle del día:
-   - **Sesión lineal**: un solo botón **Iniciar sesión lineal** abre todos los bloques cronometrados encadenados (soga, Double-End, sombra y circuito) con su guía de round, descansos, transiciones de 60 s, vista previa del siguiente round, pausa/reanudar y terminar. No hay que tocar nada entre rounds.
+   - **Sesión lineal**: un solo botón **Iniciar sesión lineal** abre una preparación inicial de 60 s con la vista previa del primer round y luego todos los bloques cronometrados encadenados (soga, Double-End, sombra y circuito) con su guía de round, descansos, transiciones de 60 s, vista previa del siguiente round, pausa/reanudar y terminar. No hay que tocar nada entre rounds.
    - **Fuerza y core**: cada bloque tiene su botón **Iniciar bloque** y muestra ejercicio actual, serie x de N, repeticiones objetivo, tempo y descripción; **Completar serie** inicia el descanso configurado y luego avanza a la siguiente serie o ejercicio. La última serie del último ejercicio completa el bloque sin descanso.
    - **Bici elíptica**: tarjeta informativa con su estructura, sin botón de inicio.
 5. La sesión activa se guarda localmente y se restaura al reabrir Expo Go; si había un snapshot del piloto (versión 1), se descarta limpiamente. El estado no se sincroniza ni se sube a ningún servidor.
@@ -188,7 +197,7 @@ No hace falta publicar la app ni crear un proyecto en el dashboard de Expo.
 ### Avisos locales
 
 - La sesión lineal programa un aviso local por adelantado en cada límite de fase (trabajo, segmento, estación, descanso y transición de 60 s entre bloques) y añade:
-  - una **campana** al inicio de cada round: un aviso de arranque 1 s después de iniciar la sesión para el primer round y, en los rounds siguientes, el aviso del descanso o transición que los inicia. Los cambios de segmento o de estación dentro de un mismo round no usan campana;
+  - una **campana** al inicio de cada round: para el primer round suena al vencer la preparación inicial de 60 s y, en los rounds siguientes, en el aviso del descanso o transición que los inicia. Los cambios de segmento o de estación dentro de un mismo round no usan campana;
   - una **matraca de 10 segundos** (clapper de madera) 10 s antes de que termine cada round, una sola vez por round aunque tenga varios segmentos o estaciones (`Quedan 10 segundos · Round N`). El audio es una ráfaga corta de 1 s de clacks secos de madera que avisa el comienzo de la cuenta final; la campana o el aviso de fin de round suenan al terminar el round. Si coincide con un límite de fase, se conserva el aviso de 10 s y se omite el aviso duplicado; los rounds de 10 s o menos no llevan ese aviso.
 - El total de avisos por sesión lineal es: lunes 21, martes 50, miércoles 31, jueves 49 y viernes 24, por debajo del límite de 64 notificaciones de iOS. `node scripts/check_notification_limits.mjs` (con la API encendida y tras `npm run test:timer`) lo comprueba contra el catálogo real.
 - La sesión de fuerza programa un aviso al vencer cada descanso, indicando el siguiente ejercicio y la serie, con el sonido del sistema.

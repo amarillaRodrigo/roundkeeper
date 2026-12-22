@@ -261,12 +261,14 @@ CatalogBlock = Annotated[
 BlockKind = Literal["rounds", "circuit", "weights", "core", "cardio"]
 
 
+LINEAR_SESSION_PREPARATION_SECONDS = 60
 LINEAR_SESSION_TRANSITION_SECONDS = 60
 
 
 class LinearSession(BaseModel):
     title: str = Field(min_length=1)
     summary: str = Field(min_length=1)
+    preparation_duration_seconds: int = Field(gt=0)
     transition_duration_seconds: int = Field(gt=0)
     block_ids: list[str] = Field(min_length=1)
     phases: list[CatalogPhase] = Field(min_length=1)
@@ -304,7 +306,14 @@ class CatalogDay(BaseModel):
         if not included:
             return None
 
-        phases: list[CatalogPhase] = []
+        first_block = included[0]
+        phases: list[CatalogPhase] = [
+            CatalogPhase(
+                kind="rest",
+                label=f"Preparación · Preparar {first_block.title}",
+                duration_seconds=LINEAR_SESSION_PREPARATION_SECONDS,
+            )
+        ]
         for index, block in enumerate(included):
             phases.extend(block.phases)
             if index < len(included) - 1:
@@ -321,9 +330,10 @@ class CatalogDay(BaseModel):
         return LinearSession(
             title="Sesión lineal",
             summary=(
-                f"{block_names} · {LINEAR_SESSION_TRANSITION_SECONDS} s de transición "
-                "entre bloques"
+                f"{block_names} · {LINEAR_SESSION_PREPARATION_SECONDS} s de preparación y "
+                f"{LINEAR_SESSION_TRANSITION_SECONDS} s de transición entre bloques"
             ),
+            preparation_duration_seconds=LINEAR_SESSION_PREPARATION_SECONDS,
             transition_duration_seconds=LINEAR_SESSION_TRANSITION_SECONDS,
             block_ids=[block.block_id for block in included],
             phases=phases,

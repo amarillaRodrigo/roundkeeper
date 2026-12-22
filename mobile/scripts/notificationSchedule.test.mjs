@@ -74,6 +74,30 @@ test("circuit rounds warn once before the last station and ring the bell on roun
   );
 });
 
+test("linear session preparation delays the first bell until Round 1 starts", () => {
+  const phases = [
+    { kind: "rest", label: "Preparación · Preparar Double-End Bag", duration_seconds: 60 },
+    { kind: "work", label: "Round 1 · Calibración y distancia", duration_seconds: 180, round_number: 1 },
+    { kind: "rest", label: "Descanso antes del Round 2", duration_seconds: 60, round_number: 1 },
+    { kind: "work", label: "Round 2 · Ritmo y slip exterior", duration_seconds: 180, round_number: 2 },
+  ];
+
+  const alerts = buildTimedNotificationSchedule(phases, 0);
+
+  assertStrictlyIncreasing(alerts);
+  assert.deepEqual(
+    alerts.map((alert) => ({ atMs: alert.atMs, sound: alert.sound, body: alert.body })),
+    [
+      { atMs: 60_000, sound: "bell", body: "Round 1 · Calibración y distancia" },
+      { atMs: 230_000, sound: "ten_seconds", body: "Quedan 10 segundos · Round 1" },
+      { atMs: 240_000, sound: "default", body: "Descanso antes del Round 2" },
+      { atMs: 300_000, sound: "bell", body: "Round 2 · Ritmo y slip exterior" },
+      { atMs: 470_000, sound: "ten_seconds", body: "Quedan 10 segundos · Round 2" },
+      { atMs: 480_000, sound: "default", body: "Sesión completada." },
+    ],
+  );
+});
+
 test("linear session transitions ring the bell and multi-segment rounds warn once", () => {
   const phases = [
     { kind: "work", label: "Round 1 · Boxer Skip continuo", duration_seconds: 180, round_number: 1 },

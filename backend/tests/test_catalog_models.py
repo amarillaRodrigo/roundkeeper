@@ -234,13 +234,17 @@ def test_linear_session_chains_rounds_and_circuit_with_transitions_and_skips_car
     session = day.linear_session
     assert session is not None
     assert session.title == "Sesión lineal"
+    assert session.preparation_duration_seconds == 60
     assert session.transition_duration_seconds == 60
     assert session.block_ids == ["rounds-a", "circuit"]
-    assert [phase.kind for phase in session.phases] == ["work", "rest", "work"]
-    assert [phase.duration_seconds for phase in session.phases] == [180, 60, 45]
-    assert session.phases[1].label == "Transición · Preparar Circuito"
-    assert session.phases[1].guide is None
+    assert [phase.kind for phase in session.phases] == ["rest", "work", "rest", "work"]
+    assert [phase.duration_seconds for phase in session.phases] == [60, 180, 60, 45]
+    assert session.phases[0].label == "Preparación · Preparar Round A"
+    assert session.phases[0].guide is None
+    assert session.phases[2].label == "Transición · Preparar Circuito"
+    assert session.phases[2].guide is None
     assert "Round A → Circuito" in session.summary
+    assert "60 s de preparación" in session.summary
     assert "60 s de transición" in session.summary
 
 

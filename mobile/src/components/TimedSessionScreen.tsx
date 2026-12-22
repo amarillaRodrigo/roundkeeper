@@ -55,7 +55,9 @@ export function TimedSessionScreen({
 
   const phase = activeProgress.phase;
   const isRest = phase.kind === "rest";
+  const isPreparation = isRest && phase.label.startsWith("Preparación");
   const isTransition = isRest && phase.label.startsWith("Transición");
+  const restHeading = isPreparation ? "Preparación" : isTransition ? "Transición" : "Descanso";
   const nextWork = isRest
     ? findNextWorkPhase(session.phases, activeProgress.phaseIndex)
     : null;
@@ -66,9 +68,7 @@ export function TimedSessionScreen({
       {session.status === "paused" ? <Text style={sharedStyles.badge}>Pausado</Text> : null}
 
       <View style={styles.timerBlock}>
-        <Text style={sharedStyles.label}>
-          {isRest ? (isTransition ? "Transición" : "Descanso") : "Trabajo"}
-        </Text>
+        <Text style={sharedStyles.label}>{isRest ? restHeading : "Trabajo"}</Text>
         <Text style={sharedStyles.timer}>{formatSeconds(activeProgress.remainingSeconds)}</Text>
         <Text style={sharedStyles.body}>{phase.label}</Text>
       </View>
