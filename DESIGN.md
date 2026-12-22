@@ -231,8 +231,9 @@ La paleta parte de los códigos aportados por el usuario (arena de noche) y suma
 
 - Una sola columna, scroll vertical, padding horizontal de 20 px, superior de 16 px e inferior de 32 px; separación entre bloques de 14 px.
 - La jerarquía de cada pantalla es: encabezado (título + contexto), cuerpo (tarjetas o panel de lona) y acciones.
-- **Objetivo de una sola pantalla:** durante el entrenamiento activo, el título de sesión (22 px, una línea), el panel de lona compacto, la fila de controles y la guía del round deben entrar juntos en un iPhone estándar sin desplazarse. Si una guía es excepcionalmente larga, el scroll sigue disponible.
-- En el entrenamiento activo el orden es: título de sesión, panel de lona, controles (pausar/reanudar y terminar) y recién después la guía del round.
+- **Timer anclado abajo:** durante el entrenamiento activo (y el descanso de fuerza/core) la pantalla se divide en un área superior con scroll —título de sesión y guía del round— y un pie fijo en la parte inferior con la fila de controles y debajo el panel de lona. El pie no hace scroll ni tapa el contenido; el área superior queda libre para contenido futuro (video o stream) sin que el temporizador lo oculte.
+- En el pie el orden es: controles (pausar/reanudar y terminar) y, abajo de todo, el panel de lona. El pie se separa del área superior con una línea de 1 px en `line`, padding horizontal de 20 px, superior de 12 px e inferior de 12 px.
+- **Objetivo de una sola pantalla:** la guía del round debe entrar en el área superior de un iPhone estándar sin desplazarse. Si una guía es excepcionalmente larga, el scroll sigue disponible.
 - Los botones de ancho completo se apilan con 10 px de separación; cuando dos acciones comparten fila (pausar/reanudar y terminar), usan la variante compacta de 50 pt de alto y 13 px de texto, con 10 px entre sí.
 - Áreas táctiles mínimas de 44 pt; los botones de acción miden 56 pt de alto (50 pt en compacto) y el enlace de volver tiene `hitSlop` de 8 px.
 - En iPad/tablet la columna mantiene el mismo orden y crece el ancho disponible; no hay grillas multivista.
@@ -279,7 +280,7 @@ No hay sombras: la profundidad se construye por capas tonales y bordes de 1 px. 
 - **Do** mantener el fondo `#111214` en todas las pantallas y el panel de lona `#133F4F`/`#1E5C70`/`#2A7289` exclusivamente para el temporizador.
 - **Do** usar crema `#D2D0C8` para texto principal y `#A6A49C` para secundario; nunca blanco puro.
 - **Do** acompañar cada fase con su píldora escrita y su color correspondiente.
-- **Do** mantener el entrenamiento activo en una sola pantalla: panel de lona plano y compacto, controles en fila compacta y guía de round breve.
+- **Do** mantener el temporizador anclado en la parte inferior de la pantalla durante el entrenamiento activo, con la guía del round arriba en el área con scroll y los controles en fila compacta justo encima del panel de lona.
 - **Do** mantener botones de 56 pt de alto (50 pt en compacto), texto en mayúsculas y ancho completo.
 - **Do** usar cifras tabulares en el temporizador y en el contador de descanso.
 - **Do** escribir en español rioplatense, directo, sin jerga técnica.
@@ -291,4 +292,4 @@ No hay sombras: la profundidad se construye por capas tonales y bordes de 1 px. 
 - **Don't** mostrar controles de prueba, URLs de API ni estados técnicos de sonido en la interfaz.
 - **Don't** usar bronce `#8C5A3C` en texto pequeño o controles.
 - **Don't** meter más de una acción primaria carmesí por tarjeta.
-- **Don't** volver a un temporizador circular gigante ni a tarjetas que obliguen a hacer scroll para ver los controles durante la preparación o los rounds.
+- **Don't** volver a un temporizador circular gigante ni a poner el panel de lona arriba de la guía durante la preparación o los rounds.

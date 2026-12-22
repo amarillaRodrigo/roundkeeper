@@ -104,49 +104,73 @@ export function TimedSessionScreen({
   const elapsed = 1 - activeProgress.remainingSeconds / phase.duration_seconds;
 
   return (
-    <ScrollView contentContainerStyle={sharedStyles.content}>
-      <View style={styles.header}>
-        <Text style={styles.sessionTitle}>{session.title}</Text>
-        {isPaused ? <Pill label="Pausado" tone="gold" /> : null}
-      </View>
-
-      <TimerPanel
-        tone={tone}
-        seconds={formatSeconds(activeProgress.remainingSeconds)}
-        subtitle={phase.label}
-        progress={elapsed}
-        urgent={urgent}
-      />
-
-      <View style={styles.controls}>
-        <View style={styles.controlSlot}>
-          {isPaused ? (
-            <ActionButton title="Reanudar" onPress={onResume} variant="primary" compact />
-          ) : (
-            <ActionButton title="Pausar" onPress={onPause} variant="secondary" compact />
-          )}
+    <View style={styles.screen}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+        <View style={styles.header}>
+          <Text style={styles.sessionTitle}>{session.title}</Text>
+          {isPaused ? <Pill label="Pausado" tone="gold" /> : null}
         </View>
-        <View style={styles.controlSlot}>
-          <ActionButton title="Terminar sesión" onPress={onEnd} variant="danger" compact />
+
+        {!isRest && phase.guide ? <RoundGuideCard guide={phase.guide} /> : null}
+
+        {isRest && nextWork?.guide ? (
+          <RoundGuideCard
+            guide={nextWork.guide}
+            heading={nextHeadingLabel(nextWork.label, nextWork.guide.title)}
+          />
+        ) : null}
+        {isRest && !nextWork ? (
+          <Text style={sharedStyles.secondary}>Último descanso antes de terminar el bloque.</Text>
+        ) : null}
+      </ScrollView>
+
+      <View style={styles.footer}>
+        <View style={styles.controls}>
+          <View style={styles.controlSlot}>
+            {isPaused ? (
+              <ActionButton title="Reanudar" onPress={onResume} variant="primary" compact />
+            ) : (
+              <ActionButton title="Pausar" onPress={onPause} variant="secondary" compact />
+            )}
+          </View>
+          <View style={styles.controlSlot}>
+            <ActionButton title="Terminar sesión" onPress={onEnd} variant="danger" compact />
+          </View>
         </View>
-      </View>
 
-      {!isRest && phase.guide ? <RoundGuideCard guide={phase.guide} /> : null}
-
-      {isRest && nextWork?.guide ? (
-        <RoundGuideCard
-          guide={nextWork.guide}
-          heading={nextHeadingLabel(nextWork.label, nextWork.guide.title)}
+        <TimerPanel
+          tone={tone}
+          seconds={formatSeconds(activeProgress.remainingSeconds)}
+          subtitle={phase.label}
+          progress={elapsed}
+          urgent={urgent}
         />
-      ) : null}
-      {isRest && !nextWork ? (
-        <Text style={sharedStyles.secondary}>Último descanso antes de terminar el bloque.</Text>
-      ) : null}
-    </ScrollView>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 8,
+    gap: 14,
+  },
+  footer: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 12,
+    gap: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",

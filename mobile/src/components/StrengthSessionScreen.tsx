@@ -114,35 +114,39 @@ export function StrengthSessionScreen({
       restProgress?.status === "running" ? restProgress.remainingSeconds : 0;
     const elapsed = 1 - remainingSeconds / session.restDurationSeconds;
     return (
-      <ScrollView contentContainerStyle={sharedStyles.content}>
-        <Text style={styles.planTitle}>{session.plan.title}</Text>
+      <View style={styles.screen}>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+          <Text style={styles.planTitle}>{session.plan.title}</Text>
 
-        <TimerPanel
-          tone="rest"
-          seconds={formatSeconds(remainingSeconds)}
-          subtitle={`Descanso · ${exercise?.name ?? ""}`}
-          progress={elapsed}
-        />
+          {nextStep ? (
+            <NextStepCard
+              name={nextStep.exerciseName}
+              setNumber={nextStep.setNumber}
+              setCount={nextStep.setCount}
+            />
+          ) : (
+            <Text style={sharedStyles.secondary}>Último descanso del bloque.</Text>
+          )}
+        </ScrollView>
 
-        <View style={styles.controls}>
-          <View style={styles.controlSlot}>
-            <ActionButton title="Pausar descanso" onPress={onPause} variant="secondary" compact />
+        <View style={styles.footer}>
+          <View style={styles.controls}>
+            <View style={styles.controlSlot}>
+              <ActionButton title="Pausar descanso" onPress={onPause} variant="secondary" compact />
+            </View>
+            <View style={styles.controlSlot}>
+              <ActionButton title="Terminar sesión" onPress={onEnd} variant="danger" compact />
+            </View>
           </View>
-          <View style={styles.controlSlot}>
-            <ActionButton title="Terminar sesión" onPress={onEnd} variant="danger" compact />
-          </View>
-        </View>
 
-        {nextStep ? (
-          <NextStepCard
-            name={nextStep.exerciseName}
-            setNumber={nextStep.setNumber}
-            setCount={nextStep.setCount}
+          <TimerPanel
+            tone="rest"
+            seconds={formatSeconds(remainingSeconds)}
+            subtitle={`Descanso · ${exercise?.name ?? ""}`}
+            progress={elapsed}
           />
-        ) : (
-          <Text style={sharedStyles.secondary}>Último descanso del bloque.</Text>
-        )}
-      </ScrollView>
+        </View>
+      </View>
     );
   }
 
@@ -153,21 +157,15 @@ export function StrengthSessionScreen({
   const pausedResting = session.resumeStatus === "resting";
   const pausedRestSeconds = Math.ceil(session.remainingRestMs / 1_000);
 
-  return (
-    <ScrollView contentContainerStyle={sharedStyles.content}>
-      <View style={styles.header}>
-        <Text style={styles.planTitle}>{session.plan.title}</Text>
-        <Pill label="Pausado" tone="gold" />
-      </View>
+  if (pausedResting) {
+    return (
+      <View style={styles.screen}>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+          <View style={styles.header}>
+            <Text style={styles.planTitle}>{session.plan.title}</Text>
+            <Pill label="Pausado" tone="gold" />
+          </View>
 
-      {pausedResting ? (
-        <>
-          <TimerPanel
-            tone="rest"
-            seconds={formatSeconds(pausedRestSeconds)}
-            subtitle={`Descanso · ${exercise?.name ?? ""}`}
-            progress={1 - pausedRestSeconds / session.restDurationSeconds}
-          />
           {nextStep ? (
             <NextStepCard
               name={nextStep.exerciseName}
@@ -175,24 +173,51 @@ export function StrengthSessionScreen({
               setCount={nextStep.setCount}
             />
           ) : null}
-        </>
-      ) : (
-        <View style={sharedStyles.card}>
-          <Text style={sharedStyles.label}>
-            Ejercicio {session.exerciseIndex + 1} de {totalExercises}
-          </Text>
-          <Text style={styles.exerciseName}>{exercise?.name}</Text>
-          <Text style={styles.prescription}>
-            Serie {(session.completedSetsInExercise + 1)} de {exercise?.set_count}
-          </Text>
-          {nextStep ? (
-            <Text style={sharedStyles.body}>
-              Al reanudar: {nextStep.exerciseName} · serie {nextStep.setNumber} de{" "}
-              {nextStep.setCount}
-            </Text>
-          ) : null}
+        </ScrollView>
+
+        <View style={styles.footer}>
+          <View style={styles.controls}>
+            <View style={styles.controlSlot}>
+              <ActionButton title="Reanudar" onPress={onResume} variant="primary" compact />
+            </View>
+            <View style={styles.controlSlot}>
+              <ActionButton title="Terminar sesión" onPress={onEnd} variant="danger" compact />
+            </View>
+          </View>
+
+          <TimerPanel
+            tone="rest"
+            seconds={formatSeconds(pausedRestSeconds)}
+            subtitle={`Descanso · ${exercise?.name ?? ""}`}
+            progress={1 - pausedRestSeconds / session.restDurationSeconds}
+          />
         </View>
-      )}
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView contentContainerStyle={sharedStyles.content}>
+      <View style={styles.header}>
+        <Text style={styles.planTitle}>{session.plan.title}</Text>
+        <Pill label="Pausado" tone="gold" />
+      </View>
+
+      <View style={sharedStyles.card}>
+        <Text style={sharedStyles.label}>
+          Ejercicio {session.exerciseIndex + 1} de {totalExercises}
+        </Text>
+        <Text style={styles.exerciseName}>{exercise?.name}</Text>
+        <Text style={styles.prescription}>
+          Serie {(session.completedSetsInExercise + 1)} de {exercise?.set_count}
+        </Text>
+        {nextStep ? (
+          <Text style={sharedStyles.body}>
+            Al reanudar: {nextStep.exerciseName} · serie {nextStep.setNumber} de{" "}
+            {nextStep.setCount}
+          </Text>
+        ) : null}
+      </View>
 
       <View style={styles.controls}>
         <View style={styles.controlSlot}>
@@ -207,6 +232,26 @@ export function StrengthSessionScreen({
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 8,
+    gap: 14,
+  },
+  footer: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 12,
+    gap: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
   planTitle: {
     flexShrink: 1,
     color: colors.text,
