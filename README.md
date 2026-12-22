@@ -7,7 +7,7 @@ Aplicación personal de entrenamiento para iPhone, basada en las rutinas V5 de p
 Entrega actual: API de Python con el **catálogo completo V5** (lunes a domingo, por bloques) y la app Expo/React Native que permite elegir un día, ejecutar el **entrenamiento** (soga, Double-End, sombra y circuito encadenados, con 60 s de preparación antes del primer round, 60 s de transición entre bloques y avance automático sin marcar rounds) o los bloques de fuerza/core con series y descansos, ver la guía de cada round y recibir avisos locales con sonido. El entrenamiento usa **sonidos propios** (campana de boxeo al inicio de cada round y matraca de madera al entrar en los últimos 10 segundos de cada round), experimentales en Expo Go y con caída al sonido del sistema. La Bici elíptica se muestra como bloque informativo, sin temporizador. La sesión activa se guarda localmente en el teléfono y se restaura al reabrir Expo Go.
 
 - Validado en iPhone 14: el piloto anterior (avisos locales, pantalla bloqueada, pausa/reanudación).
-- Pendiente de validación en iPhone 14: recorrido completo del catálogo V5 (tareas 6.1 y 6.2 de `v5-full-catalog`) y sonidos propios en Expo Go (tareas 4.2 a 4.4 de `notification-sounds`).
+- Validado en iPhone 14: el recorrido completo del catálogo V5 (tareas 6.1 y 6.2 de `v5-full-catalog`), los sonidos propios en Expo Go (tareas 4.2 a 4.4 de `notification-sounds`) y la pausa/reanudación durante la preparación de 60 s (tarea 3.2 de `linear-session-preparation`).
 - La interfaz usa la identidad visual **La lona de noche** (arena oscura, panel de lona azul petróleo para el temporizador y carmesí para la acción). Los tokens y reglas viven en `DESIGN.md`; la verdad del producto, en `PRODUCT.md`.
 
 ## Stack

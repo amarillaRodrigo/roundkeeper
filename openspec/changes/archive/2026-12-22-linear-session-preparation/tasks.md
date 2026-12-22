@@ -14,5 +14,5 @@
 ## 3. Validación en iPhone 14 y cierre
 
 - [x] 3.1 En el iPhone 14 con Expo Go, iniciar la sesión lineal del lunes y comprobar que muestra "Preparación" con 60 s y la vista previa del Round 1, que la campana suena al vencer la preparación y que el Round 1 empieza solo.
-- [ ] 3.2 Probar pausa/reanudación durante la preparación y confirmar que el tiempo restante se conserva y la campana no se adelanta ni se duplica.
+- [x] 3.2 Probar pausa/reanudación durante la preparación y confirmar que el tiempo restante se conserva y la campana no se adelanta ni se duplica.
 - [x] 3.3 Archivar el cambio cuando la validación en el iPhone esté confirmada y pedir confirmación antes de commit o push.

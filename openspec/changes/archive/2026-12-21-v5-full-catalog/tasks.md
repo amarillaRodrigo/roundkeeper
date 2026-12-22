@@ -25,16 +25,16 @@
 
 ## 5. Pantallas del catálogo y ejecución
 
-- [ ] 5.1 Crear componentes de catálogo (lista de días, detalle de día con bloques y días de descanso sin botón) y conectar la navegación en `App.tsx`; verificar en Expo que lunes a domingo cargan desde la API y que la API caída muestra error.
+- [x] 5.1 Crear componentes de catálogo (lista de días, detalle de día con bloques y días de descanso sin botón) y conectar la navegación en `App.tsx`; verificar en Expo que lunes a domingo cargan desde la API y que la API caída muestra error.
 - [x] 5.2 Crear la tarjeta de guía de round (fichas con nombre y número, notación secundaria, defensa, pies, intensidad y foco) y la pantalla de sesión cronometrada con descanso y vista previa del siguiente round; verificar que en la sombra del lunes la guía cambia al pasar de segmento.
 - [x] 5.3 Crear la pantalla de sesión de fuerza/core (ejercicio, serie x de N, reps, tempo, botón Completar serie, descanso y avance de ejercicio) y reutilizar la sesión cronometrada para circuito y elíptica; verificar con `npx tsc --noEmit` y bundle iOS en verde.
-- [ ] 5.4 Restaurar la sesión activa al reabrir y manejar un snapshot v1; verificar en Expo Go que al reabrir un bloque se muestra la fase derivada del tiempo transcurrido.
+- [x] 5.4 Restaurar la sesión activa al reabrir y manejar un snapshot v1; verificar en Expo Go que al reabrir un bloque se muestra la fase derivada del tiempo transcurrido.
 - [x] 5.5 Actualizar `README.md` con el flujo de catálogo, ejecución por bloques y avisos; verificar que las instrucciones coinciden con la app.
 
 ## 6. Validación en iPhone 14
 
-- [ ] 6.1 Ejecutar en el iPhone 14 la sesión lineal del lunes (Double-End + transición de 60 s + sombra) visible, en segundo plano y con la pantalla bloqueada; comprobar guía legible, tiempo y fase correctos, avance automático y aviso con sonido.
-- [ ] 6.2 Ejecutar un bloque de fuerza con al menos dos series y descanso, y la sesión lineal del martes con circuito y cambio de estación; comprobar progresión de series/ejercicios, transición entre bloques y avisos.
+- [x] 6.1 Ejecutar en el iPhone 14 la sesión lineal del lunes (Double-End + transición de 60 s + sombra) visible, en segundo plano y con la pantalla bloqueada; comprobar guía legible, tiempo y fase correctos, avance automático y aviso con sonido.
+- [x] 6.2 Ejecutar un bloque de fuerza con al menos dos series y descanso, y la sesión lineal del martes con circuito y cambio de estación; comprobar progresión de series/ejercicios, transición entre bloques y avisos.
 - [x] 6.3 Correr todas las pruebas de Python y TypeScript, `npx tsc --noEmit`, bundle iOS y `openspec validate --strict`; actualizar el README con los resultados reales.
 
 ## 7. Sesión lineal y elíptica informativa
