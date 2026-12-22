@@ -19,12 +19,6 @@ const CUSTOM_SOUND_FILES: Record<Exclude<AlertSound, "default">, string> = {
   ten_seconds: TEN_SECONDS_SOUND_FILE,
 };
 
-const TEST_BODIES: Record<AlertSound, string> = {
-  bell: "Prueba de campana de inicio de round",
-  ten_seconds: "Prueba de matraca de últimos 10 segundos",
-  default: "Aviso sonoro de prueba",
-};
-
 // En Expo Go los audios propios no están en el bundle principal y
 // expo-notifications registra ese aviso aunque iOS sí los encuentre en
 // Library/Sounds; se silencia solo ese mensaje para evitar el overlay rojo.
@@ -103,22 +97,4 @@ export async function scheduleWorkoutNotifications(
       }),
     ),
   );
-}
-
-export async function scheduleTestNotification(
-  sound: AlertSound = "default",
-): Promise<void> {
-  const customSoundsAvailable = await installNotificationSounds();
-  await Notifications.scheduleNotificationAsync({
-    content: {
-      title: "Roundkeeper",
-      body: TEST_BODIES[sound],
-      sound: resolveAlertSound(sound, customSoundsAvailable),
-      data: { roundkeeperTestNotification: true },
-    },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-      seconds: 5,
-    },
-  });
 }

@@ -328,7 +328,7 @@ class CatalogDay(BaseModel):
 
         block_names = " → ".join(block.title for block in included)
         return LinearSession(
-            title="Sesión lineal",
+            title="Entrenamiento",
             summary=(
                 f"{block_names} · {LINEAR_SESSION_PREPARATION_SECONDS} s de preparación y "
                 f"{LINEAR_SESSION_TRANSITION_SECONDS} s de transición entre bloques"

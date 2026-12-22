@@ -4,7 +4,7 @@ Aplicación personal de entrenamiento para iPhone, basada en las rutinas V5 de p
 
 ## Estado
 
-Entrega actual: API de Python con el **catálogo completo V5** (lunes a domingo, por bloques) y la app Expo/React Native que permite elegir un día, ejecutar la **sesión lineal** (soga, Double-End, sombra y circuito encadenados, con 60 s de preparación antes del primer round, 60 s de transición entre bloques y avance automático sin marcar rounds) o los bloques de fuerza/core con series y descansos, ver la guía de cada round y recibir avisos locales con sonido. La sesión lineal usa **sonidos propios** (campana de boxeo al inicio de cada round y matraca de madera al entrar en los últimos 10 segundos de cada round), experimentales en Expo Go y con caída al sonido del sistema. La Bici elíptica se muestra como bloque informativo, sin temporizador. La sesión activa se guarda localmente en el teléfono y se restaura al reabrir Expo Go.
+Entrega actual: API de Python con el **catálogo completo V5** (lunes a domingo, por bloques) y la app Expo/React Native que permite elegir un día, ejecutar el **entrenamiento** (soga, Double-End, sombra y circuito encadenados, con 60 s de preparación antes del primer round, 60 s de transición entre bloques y avance automático sin marcar rounds) o los bloques de fuerza/core con series y descansos, ver la guía de cada round y recibir avisos locales con sonido. El entrenamiento usa **sonidos propios** (campana de boxeo al inicio de cada round y matraca de madera al entrar en los últimos 10 segundos de cada round), experimentales en Expo Go y con caída al sonido del sistema. La Bici elíptica se muestra como bloque informativo, sin temporizador. La sesión activa se guarda localmente en el teléfono y se restaura al reabrir Expo Go.
 
 - Validado en iPhone 14: el piloto anterior (avisos locales, pantalla bloqueada, pausa/reanudación).
 - Pendiente de validación en iPhone 14: recorrido completo del catálogo V5 (tareas 6.1 y 6.2 de `v5-full-catalog`) y sonidos propios en Expo Go (tareas 4.2 a 4.4 de `notification-sounds`).
@@ -88,24 +88,24 @@ Invoke-RestMethod http://localhost:8000/workouts/catalog/monday
 
 | Día | Bloques |
 | --- | --- |
-| Lunes | Fuerza de empuje (4 ejercicios) · **Sesión lineal**: Double-End Bag (3 rounds) + Sombra de contraste (3 rounds: 60 s mangos + 120 s sin peso) · Core Dead Bug |
-| Martes | **Sesión lineal**: Soga pliométrica (3 rounds) + Double-End Bag (4 rounds) + Circuito metabólico (3 rounds × 4 estaciones de 45 s) · Bici elíptica informativa (25 min) |
-| Miércoles | **Sesión lineal**: Soga técnica (3 rounds) + Double-End Bag "Cielo y Tierra" (4 rounds) + Sombra táctica con cuerda tensada (3 rounds) · Core Dead Bug |
-| Jueves | **Sesión lineal**: Jump Rope (3 rounds) + Double-End Bag de combate (5 rounds) + Sombra alta frecuencia + isometría (3 rounds) · Bici elíptica informativa (25 min) |
-| Viernes | **Sesión lineal**: Activación con soga (3 rounds) · Fuerza integrada (5 ejercicios) · Core rotacional |
+| Lunes | Fuerza de empuje (4 ejercicios) · **Entrenamiento**: Double-End Bag (3 rounds) + Sombra de contraste (3 rounds: 60 s mangos + 120 s sin peso) · Core Dead Bug |
+| Martes | **Entrenamiento**: Soga pliométrica (3 rounds) + Double-End Bag (4 rounds) + Circuito metabólico (3 rounds × 4 estaciones de 45 s) · Bici elíptica informativa (25 min) |
+| Miércoles | **Entrenamiento**: Soga técnica (3 rounds) + Double-End Bag "Cielo y Tierra" (4 rounds) + Sombra táctica con cuerda tensada (3 rounds) · Core Dead Bug |
+| Jueves | **Entrenamiento**: Jump Rope (3 rounds) + Double-End Bag de combate (5 rounds) + Sombra alta frecuencia + isometría (3 rounds) · Bici elíptica informativa (25 min) |
+| Viernes | **Entrenamiento**: Activación con soga (3 rounds) · Fuerza integrada (5 ejercicios) · Core rotacional |
 | Sábado / Domingo | Descanso total, sin bloques ni botón de inicio |
 
-### Sesión lineal
+### Entrenamiento
 
-Los bloques cronometrados de soga, boxeo, sombra y circuito (todos los bloques `rounds` y `circuit` del día) se encadenan en orden en una sola **sesión lineal** con un único botón **Iniciar sesión lineal**:
+Los bloques cronometrados de soga, boxeo, sombra y circuito (todos los bloques `rounds` y `circuit` del día) se encadenan en orden en un solo **entrenamiento** con un único botón **Iniciar entrenamiento**:
 
 - Cada día expone `linear_session` en `GET /workouts/catalog/{day_id}` con `preparation_duration_seconds`, `transition_duration_seconds`, `block_ids` (bloques incluidos) y `phases` (todas las fases en orden).
 - La sesión empieza con una fase de **Preparación · Preparar <primer bloque>** de **60 s** (`preparation_duration_seconds`), pensada para equiparte (por ejemplo, ponerte los guantes) antes del primer round. Muestra la vista previa del Round 1 y al vencer suena la campana que inicia el round. No se repite entre bloques.
 - Entre bloques consecutivos se inserta una fase de descanso de **60 s** con etiqueta `Transición · Preparar <siguiente bloque>`; en la app se muestra como "Transición" con la vista previa del primer round del bloque siguiente.
 - La sesión avanza sola de round, segmento, estación, descanso y bloque: no hay que marcar rounds como completados, pensado para entrenar con guantes o soga en las manos. Solo ofrece pausar, reanudar y terminar.
-- La Bici elíptica **no** forma parte de la sesión lineal: se muestra como tarjeta informativa con su estructura (10 ciclos de 30 s rápidos / 30 s suaves + 15 min de Zona 2 en el martes; 25 min de Zona 2 en el jueves) y sin botón de inicio.
+- La Bici elíptica **no** forma parte del entrenamiento: se muestra como tarjeta informativa con su estructura (10 ciclos de 30 s rápidos / 30 s suaves + 15 min de Zona 2 en el martes; 25 min de Zona 2 en el jueves) y sin botón de inicio.
 - La fuerza y el core siguen siendo bloques manuales separados porque ahí sí se marca cada serie con **Completar serie**.
-- Viernes tiene un solo bloque cronometrado (Activación con soga), así que su sesión lineal no tiene transiciones. Sábado y domingo no tienen `linear_session`.
+- Viernes tiene un solo bloque cronometrado (Activación con soga), así que su entrenamiento no tiene transiciones. Sábado y domingo no tienen `linear_session`.
 
 ### Valores por defecto de rangos
 
@@ -183,23 +183,22 @@ node scripts/check_notification_limits.mjs
 ### Flujo en la app
 
 1. Al abrir, la app carga el catálogo desde la API. Si la API no responde, muestra el error y un botón **Reintentar**, y no permite iniciar sesiones.
-2. En la pantalla inicial también están la URL de la API local, los botones **Probar campana (5 s)** y **Probar 10 s (5 s)** y el indicador **Sonidos propios disponibles** o **Usando sonido del sistema**.
-3. Elige un día para ver su detalle: foco, duración estimada, equipamiento y bloques. Sábado y domingo muestran el descanso total sin botón para iniciar.
-4. En el detalle del día:
-   - **Sesión lineal**: un solo botón **Iniciar sesión lineal** abre una preparación inicial de 60 s con la vista previa del primer round y luego todos los bloques cronometrados encadenados (soga, Double-End, sombra y circuito) con su guía de round, descansos, transiciones de 60 s, vista previa del siguiente round, pausa/reanudar y terminar. No hay que tocar nada entre rounds.
+2. Elige un día para ver su detalle: foco, duración estimada, equipamiento y bloques. Sábado y domingo muestran el descanso total sin botón para iniciar.
+3. En el detalle del día:
+   - **Entrenamiento**: un solo botón **Iniciar entrenamiento** abre una preparación inicial de 60 s con la vista previa del primer round y luego todos los bloques cronometrados encadenados (soga, Double-End, sombra y circuito) con su guía de round, descansos, transiciones de 60 s, vista previa del siguiente round, pausa/reanudar y terminar. No hay que tocar nada entre rounds.
    - **Fuerza y core**: cada bloque tiene su botón **Iniciar bloque** y muestra ejercicio actual, serie x de N, repeticiones objetivo, tempo y descripción; **Completar serie** inicia el descanso configurado y luego avanza a la siguiente serie o ejercicio. La última serie del último ejercicio completa el bloque sin descanso.
    - **Bici elíptica**: tarjeta informativa con su estructura, sin botón de inicio.
-5. La sesión activa se guarda localmente y se restaura al reabrir Expo Go; si había un snapshot del piloto (versión 1), se descarta limpiamente. El estado no se sincroniza ni se sube a ningún servidor.
-6. El tiempo se calcula siempre desde marcas de tiempo (`Date.now()`), no por conteo de intervalos.
+4. La sesión activa se guarda localmente y se restaura al reabrir Expo Go; si había un snapshot del piloto (versión 1), se descarta limpiamente. El estado no se sincroniza ni se sube a ningún servidor.
+5. El tiempo se calcula siempre desde marcas de tiempo (`Date.now()`), no por conteo de intervalos.
 
 No hace falta publicar la app ni crear un proyecto en el dashboard de Expo.
 
 ### Avisos locales
 
-- La sesión lineal programa un aviso local por adelantado en cada límite de fase (trabajo, segmento, estación, descanso y transición de 60 s entre bloques) y añade:
+- El entrenamiento programa un aviso local por adelantado en cada límite de fase (trabajo, segmento, estación, descanso y transición de 60 s entre bloques) y añade:
   - una **campana** al inicio de cada round: para el primer round suena al vencer la preparación inicial de 60 s y, en los rounds siguientes, en el aviso del descanso o transición que los inicia. Los cambios de segmento o de estación dentro de un mismo round no usan campana;
   - una **matraca de 10 segundos** (clapper de madera) 10 s antes de que termine cada round, una sola vez por round aunque tenga varios segmentos o estaciones (`Quedan 10 segundos · Round N`). El audio es una ráfaga corta de 1 s de clacks secos de madera que avisa el comienzo de la cuenta final; la campana o el aviso de fin de round suenan al terminar el round. Si coincide con un límite de fase, se conserva el aviso de 10 s y se omite el aviso duplicado; los rounds de 10 s o menos no llevan ese aviso.
-- El total de avisos por sesión lineal es: lunes 21, martes 50, miércoles 31, jueves 49 y viernes 24, por debajo del límite de 64 notificaciones de iOS. `node scripts/check_notification_limits.mjs` (con la API encendida y tras `npm run test:timer`) lo comprueba contra el catálogo real.
+- El total de avisos por entrenamiento es: lunes 21, martes 50, miércoles 31, jueves 49 y viernes 24, por debajo del límite de 64 notificaciones de iOS. `node scripts/check_notification_limits.mjs` (con la API encendida y tras `npm run test:timer`) lo comprueba contra el catálogo real.
 - La sesión de fuerza programa un aviso al vencer cada descanso, indicando el siguiente ejercicio y la serie, con el sonido del sistema.
 - Al pausar se cancelan los avisos pendientes de Roundkeeper; al reanudar se reprograman solo los futuros (si el aviso de 10 s ya venció durante la pausa, se omite). Al terminar o volver al día también se cancelan.
 - Los avisos son locales: no hay push remoto, credenciales ni servicio externo.
@@ -209,7 +208,7 @@ No hace falta publicar la app ni crear un proyecto en el dashboard de Expo.
 - La app incluye dos audios WAV PCM de 16 bits, mono, 44,1 kHz, generados con `python scripts/generate_alert_sounds.py` (solo biblioteca estándar): `mobile/assets/sounds/roundkeeper_bell.wav` (campana de ring de 2,5 s) y `mobile/assets/sounds/roundkeeper_ten_seconds.wav` (matraca o clapper de madera de 1 s, con una ráfaga de clacks secos a unos 12 por segundo para avisar que quedan 10 segundos). Para cambiar el timbre se edita el script, se regeneran los WAV y se recarga la app; la copia instalada se actualiza si el tamaño del audio cambió.
 - Si se pausa la sesión justo cuando la matraca empieza a sonar, iOS no permite cortar el sonido de una notificación ya entregada: la ráfaga de 1 s puede terminar de sonar. Los avisos pendientes sí se cancelan al pausar.
 - Antes de programar avisos, la app copia los audios a `Library/Sounds` del contenedor de la app (en Expo Go, el contenedor de Expo Go) usando `expo-asset` y `expo-file-system`, y guarda el resultado. Si la copia falla o los audios no están disponibles, todos los avisos se programan con `sound: "default"` y la sesión sigue funcionando.
-- La pantalla de catálogo muestra **Sonidos propios disponibles** o **Usando sonido del sistema** y los botones **Probar campana (5 s)** y **Probar 10 s (5 s)** para validar el sonido con la app en segundo plano o la pantalla bloqueada.
+- La app instala los sonidos propios automáticamente al abrirse y al programar los avisos; no muestra botones de prueba en la interfaz.
 - En Expo Go esto es **experimental**: los sonidos propios no se incluyen en el bundle nativo y dependen de que iOS los resuelva desde `Library/Sounds`. `expo-notifications` puede registrar en consola que el sonido no está en el bundle principal; la app silencia solo ese mensaje porque no impide programar el aviso.
 - La alternativa oficial es un build nativo (EAS o Xcode): `app.json` ya declara los dos audios en el arreglo `sounds` del plugin `expo-notifications`, así que un build de desarrollo los incluye en el bundle sin cambios de código.
 - Para que el sonido sea audible, **Alert and system sounds** debe estar activado para Roundkeeper/Expo Go. Silencio o Focus pueden suprimir o atenuar el sonido; la app no los evade.
@@ -220,7 +219,7 @@ Validado en iPhone 14 con Expo Go el 2026-12-21 y cerrado por el usuario tras aj
 
 - Los sonidos propios funcionaron en Expo Go: la matraca de madera se escuchó en el iPhone con el audio propio (incluida la versión de 10 s, que sonó completa), así que iOS resolvió los archivos copiados a `Library/Sounds` en lugar de caer al sonido del sistema.
 - La matraca se ajustó tras escucharla en el iPhone: la primera alarma tipo bocina se descartó y se reemplazó por una matraca o clapper de madera; la duración pasó de 10 s a 1,5 s y quedó en **1 s** por pedido del usuario. El aviso sigue saliendo 10 s antes del final del round.
-- La campana y los botones de prueba se validaron en la misma sesión; el rediseño visual de la UI queda para la próxima etapa.
+- La campana se validó en la misma sesión; el rediseño visual de la UI queda para la próxima etapa.
 
 ### Resultado de avisos locales en iPhone 14 (piloto)
 

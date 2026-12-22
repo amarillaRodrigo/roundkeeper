@@ -74,7 +74,6 @@ function LinearSessionCard({
 
   return (
     <View style={sharedStyles.card}>
-      <Text style={sharedStyles.label}>Sesión lineal</Text>
       <Text style={sharedStyles.cardTitle}>{session.title}</Text>
       <Text style={sharedStyles.body}>{session.summary}</Text>
       <Text style={sharedStyles.secondary}>
@@ -100,7 +99,7 @@ function LinearSessionCard({
       ))}
 
       <Button
-        title="Iniciar sesión lineal"
+        title="Iniciar entrenamiento"
         onPress={() => onStart(session)}
         disabled={!storageReady}
       />
@@ -127,7 +126,7 @@ function CardioInfoCard({ block }: { block: CardioBlock }) {
         </Text>
       ))}
       <Text style={sharedStyles.secondary}>
-        Informativo: hacela por tu cuenta; no forma parte de la sesión lineal.
+        Informativo: hacela por tu cuenta; no forma parte del entrenamiento.
       </Text>
     </View>
   );

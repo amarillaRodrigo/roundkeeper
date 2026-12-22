@@ -233,7 +233,7 @@ def test_linear_session_chains_rounds_and_circuit_with_transitions_and_skips_car
 
     session = day.linear_session
     assert session is not None
-    assert session.title == "Sesión lineal"
+    assert session.title == "Entrenamiento"
     assert session.preparation_duration_seconds == 60
     assert session.transition_duration_seconds == 60
     assert session.block_ids == ["rounds-a", "circuit"]

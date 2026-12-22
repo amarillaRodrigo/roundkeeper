@@ -9,18 +9,15 @@ import { DayScreen } from "./src/components/DayScreen";
 import { StrengthSessionScreen } from "./src/components/StrengthSessionScreen";
 import { TimedSessionScreen } from "./src/components/TimedSessionScreen";
 import { colors, sharedStyles } from "./src/components/theme";
-import { getApiBaseUrl } from "./src/lib/api";
 import { fetchCatalog, fetchCatalogDay } from "./src/lib/catalog";
 import {
   buildStrengthRestNotification,
   buildTimedNotificationSchedule,
 } from "./src/lib/notificationSchedule";
-import type { AlertSound } from "./src/lib/notificationSchedule";
 import {
   cancelWorkoutNotifications,
   getNotificationPermission,
   requestNotificationPermission,
-  scheduleTestNotification,
   scheduleWorkoutNotifications,
 } from "./src/lib/notifications";
 import { installNotificationSounds } from "./src/lib/notificationSounds";
@@ -63,7 +60,6 @@ export default function App() {
   const [strengthSession, setStrengthSession] = useState<StrengthSessionState | null>(null);
   const [storageState, setStorageState] = useState<StorageState>("loading");
   const [notificationsAllowed, setNotificationsAllowed] = useState<boolean | null>(null);
-  const [customSoundsAvailable, setCustomSoundsAvailable] = useState<boolean | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const timedProgress = timedSession
@@ -121,18 +117,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    let mounted = true;
-    installNotificationSounds()
-      .then((available) => {
-        if (mounted) setCustomSoundsAvailable(available);
-      })
-      .catch(() => {
-        if (mounted) setCustomSoundsAvailable(false);
-      });
-
-    return () => {
-      mounted = false;
-    };
+    void installNotificationSounds();
   }, []);
 
   useEffect(() => {
@@ -187,29 +172,6 @@ export default function App() {
       setNotificationsAllowed(false);
       Alert.alert("Avisos no disponibles", "No se pudo solicitar permiso para las notificaciones.");
       return false;
-    }
-  };
-
-  const testLocalNotification = async (sound: AlertSound) => {
-    const allowed = await ensureNotifications();
-    if (!allowed) return;
-
-    try {
-      await scheduleTestNotification(sound);
-      const label =
-        sound === "bell"
-          ? "La campana de prueba"
-          : sound === "ten_seconds"
-            ? "La matraca de prueba"
-            : "El aviso de prueba";
-      const fallbackNote =
-        sound !== "default" && customSoundsAvailable === false
-          ? " Los sonidos propios no están disponibles; se usará el sonido del sistema."
-          : "";
-      Alert.alert("Aviso programado", `${label} debería llegar en 5 segundos.${fallbackNote}`);
-    } catch (error) {
-      console.warn("No se pudo programar el aviso de prueba:", error);
-      Alert.alert("No se pudo programar", "Revisa los permisos de notificaciones en iOS.");
     }
   };
 
@@ -449,15 +411,11 @@ export default function App() {
     content = (
       <CatalogScreen
         catalogState={catalogState}
-        apiBaseUrl={getApiBaseUrl()}
         notificationsAllowed={notificationsAllowed}
-        customSoundsAvailable={customSoundsAvailable}
         storageLoading={storageState === "loading"}
         storageError={storageState === "error"}
         onRetry={() => void loadCatalog()}
         onSelectDay={(dayId) => void openDay(dayId)}
-        onTestBell={() => void testLocalNotification("bell")}
-        onTestTenSeconds={() => void testLocalNotification("ten_seconds")}
       />
     );
   }
