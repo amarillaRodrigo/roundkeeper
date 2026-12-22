@@ -1,4 +1,4 @@
-import { Button, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { formatSeconds } from "../lib/format";
 import type {
@@ -12,6 +12,8 @@ import type {
 } from "../lib/workoutTypes";
 import { isTimedBlock } from "../lib/workoutTypes";
 import { colors, sharedStyles } from "./theme";
+import { ActionButton, BackLink, Pill } from "./ui";
+import type { PillTone } from "./ui";
 
 const BLOCK_KIND_LABELS: Record<CatalogBlock["kind"], string> = {
   rounds: "Rondas",
@@ -19,6 +21,11 @@ const BLOCK_KIND_LABELS: Record<CatalogBlock["kind"], string> = {
   cardio: "Cardio",
   weights: "Fuerza",
   core: "Core",
+};
+
+const STRENGTH_TONES: Record<StrengthBlock["kind"], PillTone> = {
+  weights: "gold",
+  core: "sky",
 };
 
 type LinearBlock = RoundsBlock | CircuitBlock;
@@ -73,24 +80,26 @@ function LinearSessionCard({
   );
 
   return (
-    <View style={sharedStyles.card}>
-      <Text style={sharedStyles.cardTitle}>{session.title}</Text>
+    <View style={[sharedStyles.card, styles.sessionCard]}>
+      <Text style={styles.sessionTitle}>{session.title}</Text>
       <Text style={sharedStyles.body}>{session.summary}</Text>
-      <Text style={sharedStyles.secondary}>
-        Duración total: {formatSeconds(totalSeconds)} · {session.preparation_duration_seconds} s
-        de preparación · {session.transition_duration_seconds} s de transición entre bloques
-      </Text>
-      <Text style={sharedStyles.secondary}>
-        Los rounds, estaciones y transiciones avanzan solos; no hace falta tocar
-        nada entre rounds.
-      </Text>
+      <View style={styles.notes}>
+        <Text style={sharedStyles.secondary}>
+          Duración total: {formatSeconds(totalSeconds)} · {session.preparation_duration_seconds} s
+          de preparación · {session.transition_duration_seconds} s de transición entre bloques
+        </Text>
+        <Text style={sharedStyles.secondary}>
+          Los rounds, estaciones y transiciones avanzan solos; no hace falta tocar
+          nada entre rounds.
+        </Text>
+      </View>
 
       {blocks.map((block, index) => (
         <View key={block.block_id} style={styles.includedBlock}>
           <Text style={styles.includedTitle}>
             {index + 1}. {block.title}
           </Text>
-          <Text style={sharedStyles.body}>{block.summary}</Text>
+          <Text style={styles.includedSummary}>{block.summary}</Text>
           <Text style={sharedStyles.secondary}>{blockTimingLabel(block)}</Text>
           <Text style={sharedStyles.secondary}>
             {uniqueWorkTitles(block).join(" · ")}
@@ -98,11 +107,14 @@ function LinearSessionCard({
         </View>
       ))}
 
-      <Button
-        title="Iniciar entrenamiento"
-        onPress={() => onStart(session)}
-        disabled={!storageReady}
-      />
+      <View style={styles.cardAction}>
+        <ActionButton
+          title="Iniciar entrenamiento"
+          onPress={() => onStart(session)}
+          variant="primary"
+          disabled={!storageReady}
+        />
+      </View>
     </View>
   );
 }
@@ -110,7 +122,7 @@ function LinearSessionCard({
 function CardioInfoCard({ block }: { block: CardioBlock }) {
   return (
     <View style={sharedStyles.card}>
-      <Text style={sharedStyles.label}>Cardio · informativo</Text>
+      <Pill label="Cardio · informativo" tone="neutral" />
       <Text style={sharedStyles.cardTitle}>{block.title}</Text>
       <Text style={sharedStyles.body}>{block.summary}</Text>
       {block.equipment ? (
@@ -141,7 +153,7 @@ interface BlockCardProps {
 function BlockCard({ block, storageReady, onStartStrength }: BlockCardProps) {
   return (
     <View style={sharedStyles.card}>
-      <Text style={sharedStyles.label}>{BLOCK_KIND_LABELS[block.kind]}</Text>
+      <Pill label={BLOCK_KIND_LABELS[block.kind]} tone={STRENGTH_TONES[block.kind]} />
       <Text style={sharedStyles.cardTitle}>{block.title}</Text>
       <Text style={sharedStyles.body}>{block.summary}</Text>
       {block.equipment ? (
@@ -163,11 +175,15 @@ function BlockCard({ block, storageReady, onStartStrength }: BlockCardProps) {
           ) : null}
         </View>
       ))}
-      <Button
-        title="Iniciar bloque"
-        onPress={() => onStartStrength(block)}
-        disabled={!storageReady}
-      />
+
+      <View style={styles.cardAction}>
+        <ActionButton
+          title="Iniciar bloque"
+          onPress={() => onStartStrength(block)}
+          variant="secondary"
+          disabled={!storageReady}
+        />
+      </View>
     </View>
   );
 }
@@ -195,21 +211,23 @@ export function DayScreen({
 
   return (
     <ScrollView contentContainerStyle={sharedStyles.content}>
-      <View>
-        <Button title="‹ Catálogo" onPress={onBack} />
+      <BackLink label="Catálogo" onPress={onBack} />
+
+      <View style={styles.hero}>
+        <Text style={sharedStyles.title}>{day.day_name}</Text>
+        <Text style={styles.focus}>{day.focus}</Text>
+        {day.estimated_duration ? (
+          <Text style={sharedStyles.secondary}>Duración estimada: {day.estimated_duration}</Text>
+        ) : null}
+        {day.description ? <Text style={sharedStyles.body}>{day.description}</Text> : null}
+        {day.equipment.length > 0 ? (
+          <Text style={sharedStyles.secondary}>Equipamiento: {day.equipment.join(", ")}</Text>
+        ) : null}
       </View>
-      <Text style={sharedStyles.title}>{day.day_name}</Text>
-      <Text style={sharedStyles.subtitle}>{day.focus}</Text>
-      {day.estimated_duration ? (
-        <Text style={sharedStyles.secondary}>Duración estimada: {day.estimated_duration}</Text>
-      ) : null}
-      {day.description ? <Text style={sharedStyles.body}>{day.description}</Text> : null}
-      {day.equipment.length > 0 ? (
-        <Text style={sharedStyles.secondary}>Equipamiento: {day.equipment.join(", ")}</Text>
-      ) : null}
 
       {day.is_rest_day ? (
         <View style={sharedStyles.card}>
+          <Pill label="Descanso" tone="teal" />
           <Text style={sharedStyles.cardTitle}>Descanso total</Text>
           <Text style={sharedStyles.body}>
             {day.description ?? "Cero entrenamiento programado."}
@@ -259,28 +277,58 @@ export function DayScreen({
 }
 
 const styles = StyleSheet.create({
+  hero: {
+    gap: 8,
+  },
+  focus: {
+    color: colors.text,
+    fontSize: 18,
+    lineHeight: 25,
+    fontWeight: "600",
+  },
+  sessionCard: {
+    gap: 12,
+  },
+  sessionTitle: {
+    color: colors.text,
+    fontSize: 28,
+    lineHeight: 32,
+    fontWeight: "800",
+    letterSpacing: -0.3,
+  },
+  notes: {
+    gap: 4,
+  },
   includedBlock: {
-    gap: 2,
-    paddingTop: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.separator,
+    gap: 3,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
   includedTitle: {
-    color: colors.label,
-    fontSize: 16,
-    fontWeight: "600",
+    color: colors.text,
+    fontSize: 17,
+    fontWeight: "700",
+    lineHeight: 23,
+  },
+  includedSummary: {
+    color: colors.text,
+    fontSize: 15,
     lineHeight: 22,
   },
   exercise: {
-    gap: 2,
-    paddingTop: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.separator,
+    gap: 3,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
   exerciseName: {
-    color: colors.label,
-    fontSize: 16,
-    fontWeight: "600",
-    lineHeight: 22,
+    color: colors.text,
+    fontSize: 17,
+    fontWeight: "700",
+    lineHeight: 23,
+  },
+  cardAction: {
+    paddingTop: 6,
   },
 });

@@ -1,6 +1,6 @@
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, AppState, Button, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, AppState, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CatalogScreen } from "./src/components/CatalogScreen";
@@ -9,6 +9,7 @@ import { DayScreen } from "./src/components/DayScreen";
 import { StrengthSessionScreen } from "./src/components/StrengthSessionScreen";
 import { TimedSessionScreen } from "./src/components/TimedSessionScreen";
 import { colors, sharedStyles } from "./src/components/theme";
+import { ActionButton } from "./src/components/ui";
 import { fetchCatalog, fetchCatalogDay } from "./src/lib/catalog";
 import {
   buildStrengthRestNotification,
@@ -381,9 +382,13 @@ export default function App() {
   } else if (dayView.status === "loading") {
     content = (
       <View style={styles.messageScreen}>
-        <ActivityIndicator accessibilityLabel="Cargando día" />
+        <ActivityIndicator accessibilityLabel="Cargando día" color={colors.info} />
         <Text style={sharedStyles.secondary}>Cargando día…</Text>
-        <Button title="Volver al catálogo" onPress={() => setDayView({ status: "catalog" })} />
+        <ActionButton
+          title="Volver al catálogo"
+          onPress={() => setDayView({ status: "catalog" })}
+          variant="secondary"
+        />
       </View>
     );
   } else if (dayView.status === "error") {
@@ -393,8 +398,16 @@ export default function App() {
         <Text selectable style={sharedStyles.error}>
           {dayView.message}
         </Text>
-        <Button title="Reintentar" onPress={() => void openDay(failedDayId)} />
-        <Button title="Volver al catálogo" onPress={() => setDayView({ status: "catalog" })} />
+        <ActionButton
+          title="Reintentar"
+          onPress={() => void openDay(failedDayId)}
+          variant="primary"
+        />
+        <ActionButton
+          title="Volver al catálogo"
+          onPress={() => setDayView({ status: "catalog" })}
+          variant="secondary"
+        />
       </View>
     );
   } else if (dayView.status === "loaded") {
@@ -422,7 +435,7 @@ export default function App() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar style="auto" />
+      <StatusBar style="light" />
       {content}
     </SafeAreaView>
   );
@@ -435,8 +448,8 @@ const styles = StyleSheet.create({
   },
   messageScreen: {
     flex: 1,
-    paddingHorizontal: 24,
-    paddingVertical: 28,
-    gap: 16,
+    paddingHorizontal: 20,
+    paddingTop: 24,
+    gap: 14,
   },
 });

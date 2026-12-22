@@ -8,7 +8,7 @@ Entrega actual: API de Python con el **catálogo completo V5** (lunes a domingo,
 
 - Validado en iPhone 14: el piloto anterior (avisos locales, pantalla bloqueada, pausa/reanudación).
 - Pendiente de validación en iPhone 14: recorrido completo del catálogo V5 (tareas 6.1 y 6.2 de `v5-full-catalog`) y sonidos propios en Expo Go (tareas 4.2 a 4.4 de `notification-sounds`).
-- El diseño visual final se definirá por separado.
+- La interfaz usa la identidad visual **La lona de noche** (arena oscura, panel de lona azul petróleo para el temporizador y carmesí para la acción). Los tokens y reglas viven en `DESIGN.md`; la verdad del producto, en `PRODUCT.md`.
 
 ## Stack
 
@@ -17,6 +17,19 @@ Entrega actual: API de Python con el **catálogo completo V5** (lunes a domingo,
 - **Ejecución local:** Docker Compose para la API; desarrollo de la app desde Expo.
 
 La API local no necesita claves ni credenciales en esta etapa. No guardes secretos en el repositorio. La configuración local opcional vive en `.env`, archivo ignorado por Git; `.env.example` contiene únicamente valores no sensibles.
+
+## Identidad visual
+
+La app usa un tema oscuro fijo llamado **La lona de noche**, inspirado en una arena de boxeo:
+
+- **Fondo:** negro arena `#111214`; tarjetas `#1B1D1E` con borde `#383936`.
+- **Lona (temporizador):** panel `#133F4F`, disco central `#1E5C70` y anillo `#2A7289`; dígitos en crema `#D2D0C8`.
+- **Carmesí `#8F2426`:** acción principal y fase de trabajo; `#6B1B1D` para pulsado.
+- **Ocre `#C9A732`:** transición, pausa, sesión completada y últimos 10 segundos de trabajo.
+- **Celeste `#6AAEB8`:** preparación, etiquetas y progreso.
+- **Acento de texto:** crema `#D2D0C8`; secundarios en `#A6A49C`. El bronce `#8C5A3C` queda reservado para ilustración o íconos.
+
+Los tokens en código están en `mobile/src/components/theme.ts`, los componentes base en `mobile/src/components/ui.tsx` y `mobile/src/components/TimerPanel.tsx`, y las reglas completas de uso en `DESIGN.md`.
 
 ## Requisitos
 
@@ -219,7 +232,7 @@ Validado en iPhone 14 con Expo Go el 2026-12-21 y cerrado por el usuario tras aj
 
 - Los sonidos propios funcionaron en Expo Go: la matraca de madera se escuchó en el iPhone con el audio propio (incluida la versión de 10 s, que sonó completa), así que iOS resolvió los archivos copiados a `Library/Sounds` en lugar de caer al sonido del sistema.
 - La matraca se ajustó tras escucharla en el iPhone: la primera alarma tipo bocina se descartó y se reemplazó por una matraca o clapper de madera; la duración pasó de 10 s a 1,5 s y quedó en **1 s** por pedido del usuario. El aviso sigue saliendo 10 s antes del final del round.
-- La campana se validó en la misma sesión; el rediseño visual de la UI queda para la próxima etapa.
+- La campana se validó en la misma sesión.
 
 ### Resultado de avisos locales en iPhone 14 (piloto)
 
